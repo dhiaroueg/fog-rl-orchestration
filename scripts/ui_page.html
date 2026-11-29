@@ -132,6 +132,42 @@ a.lnk{color:var(--accent-d)}
 @media (prefers-reduced-motion:reduce){.flowdash{animation:none}}
 .loading{opacity:.55;transition:opacity .2s}
 
+/* ---------- onglet Admin ---------- */
+.adm-kpis{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.adm-kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi .v.ok-t{color:var(--good-t)} .kpi .v.bad-t{color:#a32627}
+.scn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:6px 0 12px}
+.scn{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 11px 8px;cursor:pointer;width:100%;font:inherit;color:inherit}
+.scn:hover{background:#f7f9fc;border-color:#cfd8e6}
+.scn.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-w);background:#f5f9ff}
+.scn-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.scn-h b{font-size:14px}.scn-t{font-size:11px;color:var(--ink2)}
+.scn svg{display:block;width:100%;height:auto;margin:4px 0 2px}
+.scn-d{font-size:12px;color:var(--ink)}
+.scn-a{font-size:11.5px;color:var(--ink2);margin-top:2px}
+.adm-cfg{border-top:1px solid var(--grid);padding-top:10px}
+.prog{height:9px;background:#eceff4;border-radius:5px;overflow:hidden;margin:8px 0 4px}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:5px;transition:width .4s}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.tile{background:#f7f8fa;border-radius:10px;padding:7px 10px}
+.tile .k{font-size:11.5px;color:var(--ink2);font-weight:600}.tile .v{font-size:17px;font-weight:650;margin-top:1px}
+.tile .v.ok-t{color:var(--good-t)}.tile .v.bad-t{color:#a32627}
+.tbar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:5px 0 4px}
+.tbar i{display:block;height:100%}
+.tleg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
+.tleg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--c);margin-right:5px}
+pre.console{background:#14171c;color:#d7dce4;border-radius:10px;padding:9px 11px;font:11.5px/1.45 ui-monospace,Consolas,monospace;max-height:170px;overflow:auto;margin:10px 0 0;white-space:pre-wrap}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap}
+.pill.ok{background:#e9f7ec;color:var(--good-t)}.pill.bad{background:#fdeaea;color:#a32627}.pill.off{background:#eef0f3;color:var(--ink2)}
+.mach{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#fbfbfc}
+.mach-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mach-h b{font-size:14px}
+.mach-n{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+code{font:12px ui-monospace,Consolas,monospace;background:#f0f1f4;padding:1px 6px;border-radius:5px}
+.tag{display:inline-block;color:#fff;border-radius:5px;padding:0 7px;font-size:11.5px;font-weight:650}
+a.btn{display:inline-block}
+table.t th.l,table.t td.l{text-align:left}
+
 </style>
 </head>
 <body>
@@ -145,6 +181,7 @@ a.lnk{color:var(--accent-d)}
     <button data-tab="explo">Explorateur</button>
     <button data-tab="compare">Comparaison</button>
     <button data-tab="grafana">Grafana</button>
+    <button data-tab="admin">Admin</button>
   </nav>
   <div class="chips"><span id="chipOrch" class="chip"><i></i>orchestrateur ?</span><span id="chipPolicy" class="chip"><i></i>politique ?</span><span id="chipRun" class="chip"><i></i>aucun run</span>
     <button class="btn sm" id="btnPilot" title="Afficher ou masquer le pilotage">Pilotage</button><button class="btn sm" id="btnFull" title="Plein écran">⛶</button></div>
@@ -215,6 +252,7 @@ rl:models/n3/a2c/seed0</textarea>
   <div class="card" style="margin-bottom:14px"><div class="chead"><div class="t"><h2>Les mêmes données que Grafana</h2><div class="sub">Ces courbes interrogent Prometheus avec les requêtes du tableau de bord « Orchestration fog par RL ». <a class="lnk" id="grafLink" target="_blank">Ouvrir Grafana</a> · <a class="lnk" id="promLink" target="_blank">Ouvrir Prometheus</a> <span id="promStatus" style="margin-left:10px;font-weight:600"></span></div></div></div></div>
   <div class="grid" id="grid-grafana"></div>
 </section>
+<section id="tab-admin" class="tab"></section>
 </main>
 <div id="tip"></div>
 
@@ -1671,6 +1709,353 @@ async function loadProm(){
 }
 
 "use strict";
+/* =====================  Onglet Admin : générateur de charge, campagne, contrôle, machines, fichiers  ===================== */
+const A={scen:null,types:null,cap:null,meanWork:null,sel:"medium",mach:null,probe:{},csvs:[],armed:null,built:false,
+  camp:{running:false,stop:false,rows:[],i:0,n:0,msg:""},hosts:{},jType:"all",jVerd:"all",machKey:"",lastProbe:0,
+  polFault:"none"};
+try{A.hosts=JSON.parse(localStorage.getItem("fogrl.hosts")||"{}");const j=JSON.parse(localStorage.getItem("fogrl.adm")||"null");if(j&&j.sel)A.sel=j.sel}catch(e){}
+const saveA=()=>{try{localStorage.setItem("fogrl.hosts",JSON.stringify(A.hosts));localStorage.setItem("fogrl.adm",JSON.stringify({sel:A.sel}))}catch(e){}};
+const FALLBACK_SCEN=[{name:"low",type:"poisson",load:.35,about:"charge faible"},{name:"medium",type:"poisson",load:.65,about:"charge moyenne"},{name:"high",type:"poisson",load:.95,about:"charge élevée"},
+  {name:"spikes",type:"mmpp",load:.65,low_factor:.5,high_factor:2,mean_low_s:4,mean_high_s:2,about:"pics aléatoires"},{name:"diurnal",type:"diurnal",load:.65,amplitude:.5,period_s:30,about:"sinusoïde"},
+  {name:"flash_crowd",type:"flash_crowd",load:.5,factor:5,start_s:5,ramp_s:3,hold_s:6,decay_s:3,about:"rampe ×5 puis retour"}];
+const E=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const SV=(tag,attrs)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e};
+const fDurS=s=>s==null?"-":s<90?nf(s,0)+" s":nf(Math.floor(s/60),0)+" min "+nf(Math.round(s%60),0)+" s";
+const TYPE_FR={poisson:"Poisson (débit constant)",mmpp:"pics aléatoires (MMPP)",diurnal:"sinusoïde",flash_crowd:"rampe puis retour",trace:"trace rejouée"};
+const DESC={low:"Charge faible : le fog suffit presque toujours.",medium:"Charge moyenne : le cas de référence.",high:"Charge élevée : le fog approche de la saturation.",
+  spikes:"Pics aléatoires : le débit alterne entre ×0,5 et ×2.",diurnal:"Le débit monte et descend en sinusoïde (comme une journée).",flash_crowd:"Arrivée brutale (×5) puis retour au calme : test du débordement vers le cloud.",
+  azure:"Rejeu d'une trace réelle (Azure Functions), remise à l'échelle.",smoke:"Très faible charge : pour vérifier que tout fonctionne."};
+const pill=(cls,txt)=>{const s=E("span","pill "+cls,txt);return s};
+
+/* ---------- forme du débit d'un scénario (indicative) ---------- */
+function shapeOf(sp,T,n=90){
+  const out=[],r=rng(7);let mm=null;
+  if(sp.type==="mmpp"){mm=[];let t=0,st=0;const lo=sp.mean_low_s||4,hi=sp.mean_high_s||2;while(t<T+10){const d=Math.max(.2,-Math.log(1-r())*(st?hi:lo));mm.push([t,t+d,st]);t+=d;st=1-st}}
+  for(let i=0;i<n;i++){const t=T*i/(n-1);let m=1;
+    if(sp.type==="diurnal")m=1+(sp.amplitude??.5)*Math.sin(2*Math.PI*t/(sp.period_s||30));
+    else if(sp.type==="flash_crowd"){const a=sp.start_s??5,b=a+(sp.ramp_s??3),c=b+(sp.hold_s??6),d=c+(sp.decay_s??3),f=sp.factor??5;m=t<a?1:t<b?1+(f-1)*(t-a)/(b-a):t<c?f:t<d?f-(f-1)*(t-c)/(d-c):1}
+    else if(mm){const seg=mm.find(s=>t>=s[0]&&t<s[1]);m=seg&&seg[2]?(sp.high_factor??2):(sp.low_factor??.5)}
+    else if(sp.type==="trace")m=1+.35*Math.sin(t/3.1)+.2*Math.sin(t/1.3+1);
+    out.push([t,m])}
+  return out;
+}
+function shapeSvg(sp,T,w=200,h=52){
+  const pts=shapeOf(sp,T),top=d3.max(pts,p=>p[1])*1.12;
+  const x=d3.scaleLinear().domain([0,T]).range([2,w-2]),y=d3.scaleLinear().domain([0,top]).range([h-12,3]);
+  const svg=SV("svg",{width:w,height:h,viewBox:`0 0 ${w} ${h}`,"aria-hidden":"true"});
+  const cur=sp.type==="mmpp"?d3.curveStepAfter:d3.curveLinear;
+  svg.appendChild(SV("path",{d:d3.area().curve(cur).x(p=>x(p[0])).y0(h-12).y1(p=>y(p[1]))(pts),fill:ACCENT,opacity:.14}));
+  svg.appendChild(SV("path",{d:d3.line().curve(cur).x(p=>x(p[0])).y(p=>y(p[1]))(pts),fill:"none",stroke:ACCENT,"stroke-width":1.8,"stroke-linejoin":"round"}));
+  svg.appendChild(SV("line",{x1:2,x2:w-2,y1:h-12,y2:h-12,stroke:AXIS}));
+  const t0=SV("text",{x:2,y:h-1,fill:INK2,"font-size":10});t0.textContent="0";const t1=SV("text",{x:w-2,y:h-1,fill:INK2,"font-size":10,"text-anchor":"end"});t1.textContent=nf(T,0)+" s";svg.append(t0,t1);
+  return svg;
+}
+const curScen=()=>(A.scen||FALLBACK_SCEN).find(s=>s.name===A.sel)||(A.scen||FALLBACK_SCEN)[0];
+const durNow=()=>Math.max(5,+($("admDur")&&$("admDur").value)||60);
+const estReq=sp=>A.cap&&sp?Math.round(A.cap*(sp.load||0)*durNow()):null;
+
+/* ---------- construction (une seule fois) ---------- */
+function buildAdmin(){
+  if(A.built)return;A.built=true;
+  const root=$("tab-admin");root.textContent="";
+  const kp=E("div","kpis adm-kpis");kp.id="admKpis";root.appendChild(kp);
+  const grid=E("div","grid");root.appendChild(grid);
+  const card=(id,title,sub,span)=>{const c=E("div","card "+(span||"c2"));const h=E("div","chead"),t=E("div","t");t.append(E("h2",null,title),E("div","sub",sub));h.appendChild(t);c.appendChild(h);const b=E("div");b.id=id;b.style.marginTop="8px";c.appendChild(b);grid.appendChild(c);return b};
+
+  /* générateur de charge */
+  const g=card("admGen","Générateur de charge","1 · choisissez le trafic à envoyer à l'orchestrateur · 2 · réglez la durée et la graine · 3 · lancez. La même graine rejoue exactement la même suite de requêtes.","cf");
+  const sg=E("div","scn-grid");sg.id="admScen";g.appendChild(sg);
+  const cfg=E("div","adm-cfg");cfg.id="admCfg";
+  const row=E("div","row");
+  const l1=E("label","l","Durée ");const dur=E("input");dur.type="number";dur.id="admDur";dur.value=60;dur.min=10;dur.max=1800;l1.append(dur,document.createTextNode(" s"));row.appendChild(l1);
+  [30,60,120,300].forEach(v=>{const b=E("button","btn sm",v<120?v+" s":(v/60)+" min");b.onclick=()=>{dur.value=v;syncAdmin();renderAdmin(true)};row.appendChild(b)});
+  const l2=E("label","l","Graine ");const seed=E("input");seed.type="number";seed.id="admSeed";seed.value=1001;l2.appendChild(seed);row.appendChild(l2);
+  const l3=E("label","l","Étiquette ");const lab=E("input");lab.type="text";lab.id="admLabel";lab.placeholder="= nom de la politique";lab.style.width="170px";l3.appendChild(lab);row.appendChild(l3);
+  const go=E("button","btn acc","▶ Lancer le run");go.id="admGo";const stop=E("button","btn","■ Arrêter");stop.id="admStop";row.append(go,stop);
+  cfg.appendChild(row);const est=E("div","hint");est.id="admEst";est.style.marginTop="6px";cfg.appendChild(est);g.appendChild(cfg);
+  const typ=E("div");typ.id="admTypes";typ.style.marginTop="10px";g.appendChild(typ);
+  dur.oninput=()=>{syncAdmin();renderScen();renderEst()};seed.oninput=syncAdmin;
+  go.onclick=async()=>{syncAdmin();const pol=S.state&&S.state.orch?S.state.orch.policy.name:"run";
+    await act(()=>api("/api/run",{scenario:A.sel,duration:durNow(),seed:+seed.value||1001,label:(lab.value.trim()||pol)}));pollState()};
+  stop.onclick=()=>{S.tourStop=true;A.camp.stop=true;act(()=>api("/api/stop",{}))};
+
+  /* run en cours */
+  card("admRun","Run en cours","Suivi en direct : avancement, débit, délais tenus et répartition entre les machines.");
+  /* campagne */
+  const cp=card("admCamp","Campagne : politiques × graines","Lance chaque politique avec chaque graine, l'une après l'autre, sur le scénario et la durée choisis ci-dessus. Remise à zéro (batteries simulées incluses) avant chaque run.");
+  const ta=E("textarea");ta.id="admPols";ta.spellcheck=false;ta.value="least_connections\nround_robin\nrandom\nrl:models/n3/ppo/seed0\nrl:models/n3/dqn/seed0\nrl:models/n3/a2c/seed0";cp.appendChild(ta);
+  const cr=E("div","row");cr.style.marginTop="8px";
+  const l4=E("label","l","Graines ");const seeds=E("input");seeds.type="text";seeds.id="admSeeds";seeds.value="1001,1002,1003";seeds.style.width="150px";l4.appendChild(seeds);cr.appendChild(l4);
+  const cg=E("button","btn pri","★ Lancer la campagne");cg.id="admCampGo";const cs=E("button","btn","■ Arrêter");cs.onclick=()=>{A.camp.stop=true;S.tourStop=true;act(()=>api("/api/stop",{}))};cr.append(cg,cs);
+  cp.appendChild(cr);const cres=E("div");cres.id="admCampRes";cres.style.marginTop="8px";cp.appendChild(cres);
+  cg.onclick=runCampaign;
+  /* orchestrateur */
+  const oc=card("admOrch","Orchestrateur","Quelle politique décide, simulation de pannes, état des nœuds.");
+  const prow=E("div","row");const sp=E("input");sp.type="text";sp.id="admSpec";sp.className="spec";sp.setAttribute("list","admSpecList");sp.value="least_connections";sp.title="règle simple (least_connections, round_robin, random, static_threshold, greedy) ou rl:models/…";
+  const dl=E("datalist");dl.id="admSpecList";["least_connections","round_robin","random","static_threshold","greedy","rl:models/n3/ppo/seed0","rl:models/n3/dqn/seed0","rl:models/n3/a2c/seed0"].forEach(v=>dl.appendChild(new Option(v)));
+  const ap=E("button","btn pri","Appliquer la politique");ap.onclick=async()=>{if(await act(()=>api("/api/policy",{spec:sp.value.trim()})))pollState()};
+  prow.append(E("span","hint","Politique :"),sp,dl,ap);oc.appendChild(prow);
+  const frow=E("div","row");frow.style.marginTop="8px";frow.appendChild(E("span","hint","Panne de l'agent :"));
+  [["none","Aucune"],["error","Agent en erreur"],["slow","Agent trop lent"]].forEach(([m,t])=>{const b=E("button","btn sm",t);b.dataset.m=m;b.onclick=()=>act(async()=>{await api("/api/policy-fault",{mode:m});pollState()});frow.appendChild(b)});
+  oc.appendChild(frow);
+  const rrow=E("div","row");rrow.style.marginTop="8px";const rb=E("button","btn sm","↺ Remise à zéro des compteurs");rb.id="admReset";rb.onclick=()=>{if(A.armed!=="reset"){A.armed="reset";rb.textContent="Confirmer : remettre à zéro ?";rb.classList.add("dng");setTimeout(()=>{if(A.armed==="reset"){A.armed=null;rb.textContent="↺ Remise à zéro des compteurs";rb.classList.remove("dng")}},4000);return}
+    A.armed=null;rb.textContent="↺ Remise à zéro des compteurs";rb.classList.remove("dng");act(async()=>{await api("/api/reset",{seed:+$("admSeed").value||1001});S.statsFrom=S.lastSeq;pollState()})};
+  rrow.append(rb,E("span","hint","Remet à zéro l'orchestrateur et les workers (files, énergie, batteries simulées)."));oc.appendChild(rrow);
+  const nt=E("div");nt.id="admNodes";nt.style.cssText="margin-top:10px;overflow:auto";oc.appendChild(nt);
+  /* machines */
+  card("admMach","Machines du déploiement","Chaque VM a sa propre interface (scripts/vm_ui.py, port 8100) : requêtes reçues, état du nœud, énergie. L'adresse se règle ici et reste mémorisée dans ce navigateur.");
+  /* journal */
+  const jr=card("admJournal","Journal des décisions","Les dernières requêtes routées, avec la machine choisie. Cliquez une ligne pour voir pourquoi (onglet Flux).","cf");
+  const jf=E("div","row");jf.id="admJF";jf.style.marginBottom="6px";jr.appendChild(jf);
+  const mk=(host,key,items)=>{const sg2=E("div","seg");items.forEach(([v,t])=>{const b=E("button",A[key]===v?"on":"",t);b.onclick=()=>{A[key]=v;sg2.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderJournal()};sg2.appendChild(b)});host.appendChild(sg2)};
+  mk(jf,"jType",[["all","Tous types"],["light","light"],["medium","medium"],["heavy","heavy"]]);mk(jf,"jVerd",[["all","Tous"],["tenu","✓ tenus"],["manqué","✗ manqués"],["rejeté","⊘ rejetés"]]);
+  const jt=E("div");jt.id="admJT";jt.style.cssText="max-height:420px;overflow:auto";jr.appendChild(jt);
+  /* fichiers */
+  card("admFiles","Résultats enregistrés","Un fichier CSV par run (dossier results/ du projet) : une ligne par requête. Téléchargez-le ou ajoutez-le à la comparaison.","cf");
+  const ff=E("div","row");ff.style.marginTop="6px";const rf=E("button","btn sm","Actualiser");rf.onclick=loadAdminFiles;ff.appendChild(rf);$("admFiles").appendChild(ff);
+  const fl=E("div");fl.id="admFilesList";fl.style.cssText="margin-top:6px;max-height:340px;overflow:auto";$("admFiles").appendChild(fl);
+  loadAdminData();
+}
+function syncAdmin(){ // garde le pilotage global et l'onglet Admin d'accord
+  const d=$("admDur"),s=$("admSeed");if(!d)return;
+  if($("duration"))$("duration").value=d.value;if($("seed"))$("seed").value=s.value;
+  const sc=$("scenario");if(sc&&![...sc.options].some(o=>o.value===A.sel))sc.add(new Option(A.sel));if(sc)sc.value=A.sel;
+}
+function pullFromPilot(){ // quand on change le pilotage global
+  if(!A.built)return;if($("admDur")&&$("duration"))$("admDur").value=$("duration").value;if($("admSeed")&&$("seed"))$("admSeed").value=$("seed").value;
+  if($("scenario")&&(A.scen||FALLBACK_SCEN).some(s=>s.name===$("scenario").value))A.sel=$("scenario").value;
+}
+async function loadAdminData(){
+  try{const j=await api("/api/scenarios");if(j.scenarios&&j.scenarios.length){A.scen=j.scenarios;A.types=j.types;A.cap=j.capacity_rps;A.meanWork=j.mean_work_ms;
+    const sc=$("scenario");if(sc)j.scenarios.forEach(s=>{if(![...sc.options].some(o=>o.value===s.name))sc.add(new Option(s.name))})}}catch(e){}
+  if(!A.scen)A.scen=FALLBACK_SCEN;
+  if(!A.scen.some(s=>s.name===A.sel))A.sel=A.scen[0].name;
+  try{A.mach=await api("/api/machines")}catch(e){}
+  loadAdminFiles();renderScen();renderEst();renderTypes();renderMachines(true);
+}
+async function loadAdminFiles(){try{const j=await api("/api/csvs");A.csvs=j.items||[];S.csvs=A.csvs;renderFiles()}catch(e){}}
+
+/* ---------- rendu des blocs ---------- */
+function renderScen(){
+  const host=$("admScen");if(!host)return;host.textContent="";
+  (A.scen||FALLBACK_SCEN).forEach(sp=>{
+    const b=E("button","scn"+(sp.name===A.sel?" on":""));b.type="button";b.setAttribute("aria-pressed",sp.name===A.sel?"true":"false");
+    const h=E("div","scn-h");h.append(E("b",null,sp.name),E("span","scn-t",TYPE_FR[sp.type]||sp.type));b.appendChild(h);
+    b.appendChild(shapeSvg(sp,durNow()));
+    const mean=A.cap?A.cap*(sp.load||0):null,pk=mean!=null?mean*d3.max(shapeOf(sp,durNow()),p=>p[1]):null;
+    b.appendChild(E("div","scn-d",`${nf(100*(sp.load||0),0)} % de la capacité fog`+(mean!=null?` · moyenne ≈ ${nf(mean,0)} req/s`+(pk>mean*1.05?` · pic ≈ ${nf(pk,0)}`:""):"")));
+    const about=DESC[sp.name]||sp.about;if(about)b.appendChild(E("div","scn-a",about));
+    if(sp.type==="mmpp"||sp.type==="trace")b.appendChild(E("div","scn-a","Forme indicative : les instants exacts dépendent de la graine."));
+    b.onclick=()=>{A.sel=sp.name;saveA();syncAdmin();renderScen();renderEst()};host.appendChild(b)});
+}
+function renderEst(){
+  const e=$("admEst");if(!e)return;const sp=curScen(),n=estReq(sp);
+  e.textContent=`Scénario « ${sp.name} » pendant ${nf(durNow(),0)} s`+(n!=null?` : environ ${nf(n,0)} requêtes (débit moyen ≈ ${nf(A.cap*(sp.load||0),0)} req/s, capacité fog théorique ≈ ${nf(A.cap,0)} req/s)`:"")+".";
+}
+function renderTypes(){
+  const host=$("admTypes");if(!host||!A.types||!A.types.length)return;host.textContent="";
+  const t=E("table","t");t.style.maxWidth="620px";const hr=E("tr");["Type de requête","Travail nominal","Délai à tenir","Part du mélange"].forEach((c,i)=>hr.appendChild(E("th",i?null:"l",c)));const th=E("thead");th.appendChild(hr);t.appendChild(th);
+  const tb=E("tbody"),tot=d3.sum(A.types,x=>+x.weight||0)||1;
+  A.types.forEach(x=>{const tr=E("tr");const c0=E("td","l");const sw=E("span","sw");sw.style.cssText="display:inline-block;margin-right:7px;vertical-align:middle;background:"+(TYPE_COL[x.name]||INK3);c0.append(sw,document.createTextNode(x.name));tr.appendChild(c0);
+    tr.appendChild(E("td",null,nf(x.work_ms,0)+" ms"));tr.appendChild(E("td",null,nf(x.deadline_ms,0)+" ms"));tr.appendChild(E("td",null,nf(100*(+x.weight||0)/tot,0)+" %"));tb.appendChild(tr)});
+  t.appendChild(tb);host.appendChild(t);
+}
+
+/* run en cours : stats calculées depuis le journal des décisions de cette session */
+function runLive(run){
+  if(!run||!run.started)return null;
+  const rs=S.recs.filter(r=>r.seq>S.statsFrom);if(!rs.length)return{n:0,rs};
+  const acc=rs.filter(r=>!r.rejected&&r.latency_ms!=null),lat=sortNum(acc.map(r=>r.latency_ms)),t1=rs[rs.length-1].ts;
+  const last5=rs.filter(r=>r.ts>t1-5),byNode={};rs.forEach(r=>{if(r.node)byNode[r.node]=(byNode[r.node]||0)+1});
+  const sec=new Map();rs.forEach(r=>{const k=Math.floor(r.ts-rs[0].ts);sec.set(k,(sec.get(k)||0)+1)});
+  const series=d3.range(0,Math.floor(t1-rs[0].ts)+1).map(k=>sec.get(k)||0);
+  return{n:rs.length,rs,met:rs.filter(r=>r.deadline_met).length/rs.length,rej:rs.filter(r=>r.rejected).length,fb:rs.filter(r=>r.fallback).length,mean:mean(lat),p95:qs(lat,.95),rate:last5.length/5,byNode,series};
+}
+function renderRun(){
+  const host=$("admRun");if(!host)return;const run=(S.state&&S.state.run)||{};host.textContent="";
+  const go=$("admGo");if(go){const busy=!!run.running||S.demoRunning||S.tourRunning||A.camp.running;go.disabled=busy;const cg=$("admCampGo");if(cg)cg.disabled=busy;const st=$("admStop");if(st)st.disabled=!(run.running||A.camp.running||S.tourRunning||S.demoRunning)}
+  if(!run.started){host.appendChild(E("div","hint","Aucun run pour l'instant. Choisissez un scénario ci-dessus puis ▶ Lancer le run : le suivi s'affichera ici."));return}
+  const el=run.running?Math.min(run.duration,S.state.now-run.started):run.duration;
+  const head=E("div","row");head.append(E("b",null,`${run.label} · ${run.scenario}`),E("span","hint",`graine ${run.seed} · ${nf(run.duration)} s`));
+  head.appendChild(run.running?pill("ok",el>=run.duration-.3?"● dernières réponses…":"● en cours"):run.returncode===0?pill("ok","✓ terminé"):pill("bad","✖ en erreur"));host.appendChild(head);
+  const pr=E("div","prog"),bar=E("i");bar.style.width=Math.min(100,100*el/Math.max(1,run.duration))+"%";pr.appendChild(bar);host.appendChild(pr);
+  host.appendChild(E("div","hint",run.running?`${fDurS(el)} écoulées sur ${fDurS(run.duration)} (les dernières requêtes finissent après la fin du flux)`:`Durée du flux : ${fDurS(run.duration)}`));
+  const L=runLive(run);
+  if(L&&L.n){
+    const t=E("div","tiles");
+    [["Requêtes routées",nf(L.n),""],["Débit (5 s)",nf(L.rate,1)+" /s",""],["Délais tenus",fPct(L.met,1),L.met>=.9?"ok-t":L.met<.5?"bad-t":""],["Latence moy. / p95",`${fMs(L.mean)} / ${fMs(L.p95)}`,""],["Rejets",nf(L.rej),L.rej?"bad-t":""],["Replis",nf(L.fb),L.fb?"bad-t":""]].forEach(([k,v,c])=>{const d=E("div","tile");d.append(E("div","k",k),E("div","v "+c,v));t.appendChild(d)});host.appendChild(t);
+    const w=Math.max(260,host.clientWidth||400),h=54,svg=SV("svg",{width:w,height:h,viewBox:`0 0 ${w} ${h}`,role:"img","aria-label":"requêtes par seconde pendant le run"});
+    if(L.series.length>1){const x=d3.scaleLinear().domain([0,L.series.length-1]).range([2,w-2]),y=d3.scaleLinear().domain([0,d3.max(L.series)*1.1||1]).range([h-14,3]);
+      svg.appendChild(SV("path",{d:d3.area().curve(d3.curveMonotoneX).x((v,i)=>x(i)).y0(h-14).y1(v=>y(v))(L.series),fill:ACCENT,opacity:.14}));
+      svg.appendChild(SV("path",{d:d3.line().curve(d3.curveMonotoneX).x((v,i)=>x(i)).y(v=>y(v))(L.series),fill:"none",stroke:ACCENT,"stroke-width":1.8}));
+      const tx=SV("text",{x:2,y:h-2,fill:INK2,"font-size":10});tx.textContent="requêtes par seconde depuis le début · pic "+nf(d3.max(L.series),0);svg.appendChild(tx)}
+    host.appendChild(svg);
+    const tot=d3.sum(Object.values(L.byNode))||1,bn=E("div","tbar"),lg=E("div","tleg");
+    Object.entries(L.byNode).sort((a,b)=>b[1]-a[1]).forEach(([n,c])=>{const i=E("i");i.style.width=100*c/tot+"%";i.style.background=nodeColor(n);i.title=`${n} : ${nf(c)} (${fPct(c/tot,0)})`;bn.appendChild(i);const s=E("span",null,`${n} ${fPct(c/tot,0)} · ${pcOf(n)}`);s.style.setProperty("--c",nodeColor(n));lg.appendChild(s)});
+    host.append(E("div","hint","Où sont parties les requêtes :"),bn,lg);
+  }
+  if(run.lines&&run.lines.length){const pre=E("pre","console");pre.textContent=run.lines.join("\n");host.appendChild(pre);pre.scrollTop=pre.scrollHeight}
+  if(!run.running&&run.returncode===0&&run.csv)host.appendChild(E("div","hint","Résultat enregistré : "+run.csv+" (voir « Résultats enregistrés » plus bas ou l'onglet Comparaison)."));
+}
+
+/* ---------- campagne ---------- */
+async function runCampaign(){
+  if(A.camp.running||S.demoRunning||S.tourRunning)return;syncAdmin();
+  const specs=$("admPols").value.split("\n").map(s=>s.trim()).filter(Boolean),seeds=$("admSeeds").value.split(/[ ,;]+/).map(Number).filter(n=>Number.isFinite(n)&&n>0);
+  if(!specs.length||!seeds.length){say("Indiquez au moins une politique et une graine.");return}
+  const scen=A.sel,dur=durNow(),n=specs.length*seeds.length,before=S.state&&S.state.ok?S.state.orch.policy:null,beforeSpec=before?(before.kind==="rl"?$("spec").value.trim():before.name):null;
+  Object.assign(A.camp,{running:true,stop:false,rows:[],i:0,n,msg:""});S.tourStop=false;renderCampaign();
+  const ban=$("banner");ban.style.display="block";
+  try{
+    outer:for(const seed of seeds)for(const spec of specs){
+      if(A.camp.stop)break outer;A.camp.i++;
+      ban.textContent=`Campagne ${A.camp.i}/${n} : ${spec} · graine ${seed} · ${scen} · ${dur} s…`;renderCampaign();
+      try{await api("/api/reset",{seed});S.statsFrom=S.lastSeq;
+        const res=await runOne(spec,scen,dur,seed);
+        if(res.run&&res.run.returncode===0){const name=(res.run.csv||"").split("/").pop();const r=await loadRun(name,{label:res.p.name,seed,scenario:scen});A.camp.rows.push({spec,label:res.p.name,seed,m:r.m,csv:name})}
+        else A.camp.rows.push({spec,label:spec,seed,err:"run en erreur"});
+      }catch(e){A.camp.rows.push({spec,label:spec,seed,err:e.message})}
+      renderCampaign();
+    }
+    await refreshCsvs();A.csvs=S.csvs;renderFiles();
+    if(beforeSpec){try{await api("/api/policy",{spec:beforeSpec})}catch(e){}}
+    A.camp.msg=(A.camp.stop?"Campagne interrompue.":"Campagne terminée : les runs sont dans l'onglet Comparaison.")+(beforeSpec?" La politique d'avant ("+beforeSpec+") est rétablie.":"");ban.textContent=A.camp.msg;
+    const ok=A.camp.rows.filter(r=>r.m);if(ok.length){[...S.runs.values()].forEach(r=>r.on=false);ok.slice(0,8).forEach(r=>{const x=S.runs.get(r.csv);if(x)x.on=true;if(!S.ref&&isBaseline(r.label))S.ref=r.csv})}
+  }catch(e){A.camp.msg="Campagne interrompue : "+e.message;ban.textContent=A.camp.msg}
+  A.camp.running=false;renderCampaign();renderRun();setTimeout(()=>{ban.style.display="none"},15000);
+}
+function renderCampaign(){
+  const host=$("admCampRes");if(!host)return;host.textContent="";
+  const C=A.camp;if(!C.rows.length&&!C.running){host.appendChild(E("div","hint","Aucune campagne lancée. Compter environ (nombre de politiques × graines × durée) ; une politique inconnue est signalée en erreur et ignorée."));return}
+  if(C.running||C.msg){const pr=E("div","prog"),b=E("i");b.style.width=100*(C.i-(C.running?1:0))/Math.max(1,C.n)+"%";pr.appendChild(b);host.append(pr,E("div","hint",C.running?`Run ${C.i} sur ${C.n}`:C.msg))}
+  // synthèse par politique (moyenne sur les graines)
+  const by=d3.group(C.rows.filter(r=>r.m),r=>r.label);
+  if(by.size){const t=E("table","t");t.style.marginTop="8px";const hr=E("tr");["Politique","Graines","Délais tenus (moy.)","Latence p95 (moy.)","Rejets (moy.)"].forEach((c,i)=>hr.appendChild(E("th",i?null:"l",c)));const th=E("thead");th.appendChild(hr);t.appendChild(th);
+    const tb=E("tbody"),rows=[...by.entries()].map(([k,v])=>({k,n:v.length,dl:d3.mean(v,r=>r.m.dl),p95:d3.mean(v,r=>r.m.p95),rej:d3.mean(v,r=>r.m.rej)})).sort((a,b)=>b.dl-a.dl);
+    rows.forEach((r,i)=>{const tr=E("tr");const c0=E("td","l");const sw=E("span","sw");sw.style.cssText="display:inline-block;margin-right:7px;vertical-align:middle;background:"+policyStyle(r.k).c;c0.append(sw,document.createTextNode(r.k));tr.appendChild(c0);
+      tr.appendChild(E("td",null,nf(r.n)));const d=E("td",i===0&&rows.length>1?"best":null,(i===0&&rows.length>1?"✓ ":"")+fPct(r.dl,1));tr.appendChild(d);tr.appendChild(E("td",null,fMs(r.p95)));tr.appendChild(E("td",null,fPct(r.rej,2)));tb.appendChild(tr)});
+    t.appendChild(tb);host.appendChild(t);host.appendChild(E("div","hint","Moyenne sur les graines. Pour les intervalles de confiance et les tests, ouvrez l'onglet Comparaison."))}
+  const bad=C.rows.filter(r=>r.err);if(bad.length)host.appendChild(E("div","hint","Ignorés : "+bad.map(r=>`${r.spec} (graine ${r.seed}) : ${r.err}`).join(" ; ")));
+}
+
+/* ---------- orchestrateur : politique, pannes, nœuds ---------- */
+function renderOrch(){
+  const s=S.state;if(!$("admNodes"))return;
+  const box=document.querySelectorAll("#admOrch .row button[data-m]");
+  const fault=s&&s.ok?(s.orch.policy.fault||null):null;const mode=fault&&typeof fault==="object"?(fault.mode||"error"):(fault||"none");
+  box.forEach(b=>{b.classList.toggle("pri",b.dataset.m===mode)});
+  const host=$("admNodes");host.textContent="";
+  if(!s||!s.ok){host.appendChild(E("div","hint",s&&s.error?s.error:"orchestrateur injoignable"));return}
+  const t=E("table","t"),hr=E("tr");["Nœud","État","File","CPU","RTT","En cours","Batterie",""].forEach((c,i)=>hr.appendChild(E("th",i?null:"l",c)));const th=E("thead");th.appendChild(hr);t.appendChild(th);
+  const tb=E("tbody");
+  s.orch.nodes.forEach(n=>{const tr=E("tr"),c0=E("td","l"),d=E("span","dot");d.style.cssText=`display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:${nodeColor(n.node_id)}`;c0.append(d,document.createTextNode(n.node_id+" · "+pcOf(n.node_id)));tr.appendChild(c0);
+    const st=E("td");st.appendChild(n.available?pill("ok","✓ en service"):pill("bad","✖ hors service"));tr.appendChild(st);
+    tr.appendChild(E("td",null,fMs(n.queue_ms)));tr.appendChild(E("td",null,fPct(n.cpu_load,0)));tr.appendChild(E("td",null,fMs(n.rtt_ms)));tr.appendChild(E("td",null,nf(n.in_flight,0)));
+    tr.appendChild(E("td",null,n.battery_fraction==null?"secteur":fPct(n.battery_fraction,0)));
+    const ac=E("td");const mkb=(act,lab,cls)=>{const k=n.node_id+act,b=E("button","btn sm "+(cls||""),A.armed===k?"Confirmer ?":lab);if(A.armed===k)b.classList.add("dng");
+      b.onclick=()=>{if(act==="fail"&&A.armed!==k){A.armed=k;setTimeout(()=>{if(A.armed===k){A.armed=null;renderOrch()}},4000);renderOrch();return}A.armed=null;act2(n.node_id,act)};return b};
+    ac.append(mkb("fail","✖ Couper","dng"),document.createTextNode(" "),mkb("recover","✔ Rétablir"));tr.appendChild(ac);tb.appendChild(tr)});
+  t.appendChild(tb);host.appendChild(t);
+  const pol=s.orch.policy;host.appendChild(E("div","hint",`Politique active : ${pol.name} (${pol.kind==="rl"?"agent RL":"règle simple"}) · ${nf(s.orch.decisions)} décisions · repli au-delà de ${nf(pol.decision_budget_ms)} ms`+(mode!=="none"?` · panne simulée : ${mode}`:"")));
+  const sp=$("admSpec");if(sp&&document.activeElement!==sp&&!sp.dataset.touched){sp.value=pol.name&&pol.kind==="rl"?($("spec")?$("spec").value:pol.name):pol.name}
+}
+async function act2(id,action){await act(()=>api("/api/node",{id,action}));pollState()}
+
+/* ---------- machines ---------- */
+function activeNodes(){return new Set(S.state&&S.state.ok?S.state.orch.nodes.map(n=>n.node_id):[])}
+function machHost(m){return A.hosts[m.vm]||m.host||(m.vm==="vm3"?location.hostname:"")}
+function renderMachines(force){
+  const host=$("admMach");if(!host)return;const M=A.mach&&A.mach.machines;if(!M){host.textContent="";host.appendChild(E("div","hint","Lecture de la configuration…"));return}
+  const live=activeNodes(),key=M.map(m=>m.vm+":"+m.nodes.filter(n=>!live.size||live.has(n)).join(",")).join("|");
+  if(key===A.machKey&&!force){updateMachines();return}
+  A.machKey=key;host.textContent="";
+  M.forEach(m=>{
+    const nodes=m.nodes.filter(n=>!live.size||live.has(n));if(!nodes.length)return;
+    const c=E("div","mach");c.dataset.vm=m.vm;
+    const h=E("div","mach-h");h.appendChild(E("b",null,m.title));const st=E("span","pill off","— adresse inconnue");st.dataset.role="probe";h.appendChild(st);c.appendChild(h);
+    const nl=E("div","mach-n");nodes.forEach(n=>{const s=E("span","nchip");s.dataset.node=n;const i=E("i");i.style.background=nodeColor(n);s.append(i,document.createTextNode(n));nl.appendChild(s)});c.appendChild(nl);
+    const row=E("div","row");row.style.marginTop="6px";const lb=E("label","l","Adresse ");const inp=E("input");inp.type="text";inp.value=machHost(m);inp.placeholder="IP Tailscale ou nom (ex. 100.64.0.2)";inp.style.width="190px";inp.dataset.role="host";
+    inp.onchange=()=>{A.hosts[m.vm]=inp.value.trim();saveA();A.lastProbe=0;probeAll()};lb.appendChild(inp);row.appendChild(lb);
+    const a=E("a","btn sm","Ouvrir l'interface ↗");a.target="_blank";a.rel="noopener";a.dataset.role="link";a.style.textDecoration="none";row.appendChild(a);c.appendChild(row);
+    const cmd=`python3 scripts/vm_ui.py --vm ${m.vm}`,cr=E("div","hint");cr.style.marginTop="6px";cr.append(document.createTextNode("À lancer sur cette machine : "));const code=E("code",null,cmd);cr.appendChild(code);
+    const cb=E("button","btn sm","Copier");cb.style.marginLeft="6px";cb.onclick=()=>{try{navigator.clipboard.writeText(cmd);cb.textContent="Copié ✓";setTimeout(()=>cb.textContent="Copier",1500)}catch(e){}};cr.appendChild(cb);c.appendChild(cr);
+    host.appendChild(c)});
+  if(!host.firstChild)host.appendChild(E("div","hint","Aucun nœud actif."));
+  host.appendChild(E("div","hint","Une interface « lecture seule » (--read-only) cache les boutons de panne. Les VM doivent autoriser le port 8100 (Tailscale suffit)."));
+  updateMachines();probeAll();
+}
+function updateMachines(){
+  const s=S.state;document.querySelectorAll("#admMach .mach").forEach(c=>{
+    c.querySelectorAll(".nchip[data-node]").forEach(ch=>{const n=s&&s.ok?s.orch.nodes.find(x=>x.node_id===ch.dataset.node):null;ch.title=n?(n.available?"en service":"hors service"):"inconnu";ch.style.opacity=n&&!n.available?.55:1;
+      const old=ch.querySelector("em");if(old)old.remove();if(n){const e=E("em",null,n.available?" ✓":" ✖");e.style.cssText="font-style:normal;margin-left:4px;color:"+(n.available?GOOD_T:BAD);ch.appendChild(e)}});
+    const vm=c.dataset.vm,m=A.mach.machines.find(x=>x.vm===vm),host=machHost(m),port=m.ui_port,pr=A.probe[vm],pe=c.querySelector("[data-role=probe]"),ln=c.querySelector("[data-role=link]");
+    ln.href=host?`http://${host}:${port}/`:"#";ln.style.opacity=host?1:.4;
+    if(!host)pe.className="pill off",pe.textContent="— adresse inconnue";
+    else if(!pr)pe.className="pill off",pe.textContent="… test en cours";
+    else if(pr.up)pe.className="pill ok",pe.textContent=`✓ interface active (${pr.ms} ms${pr.read_only?" · lecture seule":""})`;
+    else pe.className="pill bad",pe.textContent="✖ interface injoignable";
+    pe.title=pr&&!pr.up?(pr.error||""):"";
+  });
+}
+async function probeAll(){
+  if(!A.mach||S.tab!=="admin")return;A.lastProbe=Date.now();
+  await Promise.all(A.mach.machines.map(async m=>{const host=machHost(m);if(!host){A.probe[m.vm]=null;return}
+    try{A.probe[m.vm]=await api(`/api/probe?host=${encodeURIComponent(host)}&port=${m.ui_port}`)}catch(e){A.probe[m.vm]={up:false,error:e.message}}}));
+  updateMachines();
+}
+
+/* ---------- journal et fichiers ---------- */
+function renderJournal(){
+  const host=$("admJT");if(!host)return;host.textContent="";
+  let rs=S.recs.slice(-400).filter(r=>(A.jType==="all"||r.type===A.jType)&&(A.jVerd==="all"||verdictOf(r)===A.jVerd)).slice(-40).reverse();
+  if(!rs.length){host.appendChild(E("div","hint","Aucune requête routée à afficher (lancez un run, ou changez les filtres)."));return}
+  const t=E("table","t"),hr=E("tr");[["Heure","l"],["Requête","l"],["Type","l"],["Machine choisie","l"],["Latence",""],["Délai",""],["Verdict","l"],["Repli","l"]].forEach(([c,cl])=>hr.appendChild(E("th",cl,c)));const th=E("thead");th.appendChild(hr);t.appendChild(th);
+  const tb=E("tbody");
+  rs.forEach(r=>{const tr=E("tr");tr.style.cursor="pointer";tr.onclick=()=>selectRequest(r);
+    tr.appendChild(E("td","l",new Date(r.ts*1000).toLocaleTimeString("fr-FR")));tr.appendChild(E("td","l",String(r.request_id||"").slice(0,8)));
+    const ty=E("td","l");const tg=E("span","tag",r.type);tg.style.background=TYPE_COL[r.type]||INK3;ty.appendChild(tg);tr.appendChild(ty);
+    const nd=E("td","l");if(r.node){const d=E("span","dot");d.style.cssText=`display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${nodeColor(r.node)}`;nd.append(d,document.createTextNode(`${r.node} · ${pcOf(r.node)}`))}else nd.textContent="aucune";tr.appendChild(nd);
+    tr.appendChild(E("td",null,r.rejected?"-":fMs(r.latency_ms)));tr.appendChild(E("td",null,fMs(r.deadline_ms)));
+    const v=verdictOf(r);tr.appendChild(E("td","l "+(v==="tenu"?"ok-t":v==="manqué"?"bad-t":"mut"),VERDICT_ICON[v]+v));
+    tr.appendChild(E("td","l"+(r.fallback?" bad-t":""),r.fallback?"⚠ "+(r.fallback_reason||"oui"):"-"));tb.appendChild(tr)});
+  t.appendChild(tb);host.appendChild(t);
+}
+function renderFiles(){
+  const host=$("admFilesList");if(!host)return;host.textContent="";
+  if(!A.csvs.length){host.appendChild(E("div","hint","Aucun fichier dans results/ : lancez un run."));return}
+  const t=E("table","t"),hr=E("tr");[["Fichier","l"],["Taille",""],["Date",""],["",""]].forEach(([c,cl])=>hr.appendChild(E("th",cl,c)));const th=E("thead");th.appendChild(hr);t.appendChild(th);const tb=E("tbody");
+  A.csvs.slice(0,60).forEach(f=>{const tr=E("tr");tr.appendChild(E("td","l",f.name));tr.appendChild(E("td",null,nf(f.size/1024,0)+" Ko"));
+    tr.appendChild(E("td",null,new Date(f.mtime*1000).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})));
+    const ac=E("td");const dl=E("a","btn sm","⬇ CSV");dl.href="/api/download?name="+encodeURIComponent(f.name);dl.style.textDecoration="none";dl.setAttribute("download",f.name);
+    const cmp=E("button","btn sm","Comparer");cmp.style.marginLeft="6px";cmp.onclick=async()=>{const meta=parseCsvName(f.name),r=await act(()=>loadRun(f.name,{...meta,mtime:f.mtime}));if(r){r.on=true;if(!S.ref&&isBaseline(r.label))S.ref=r.id;switchTab("compare")}};
+    ac.append(dl,cmp);tr.appendChild(ac);tb.appendChild(tr)});
+  t.appendChild(tb);host.appendChild(t);
+}
+
+/* ---------- bandeau de synthèse ---------- */
+function renderAdminKpis(){
+  const host=$("admKpis");if(!host)return;host.textContent="";const s=S.state,ok=s&&s.ok,o=ok?s.orch:null,run=(s&&s.run)||{};
+  const k=(l,v,d,cls)=>{const x=E("div","kpi");x.append(E("div","l",l),E("div","v "+(cls||""),v),E("div","d",d||""));host.appendChild(x)};
+  const fb=o?d3.sum(Object.values(o.fallbacks||{})):0;
+  k("Orchestrateur",ok?"✓ connecté":"✖ injoignable",ok?`${nf(o.decisions)} décisions · ${nf(fb)} replis`:(s&&s.error)||"",ok?"ok-t":"bad-t");
+  k("Politique",o?(o.policy.name.length>22?o.policy.name.slice(0,21)+"…":o.policy.name):"-",o?(o.policy.kind==="rl"?"agent RL":"règle simple")+(o.policy.fault?" · panne simulée":""):"");
+  k("Débit d'arrivée",o?nf(o.arrival_rate_rps,1)+" /s":"-","vu par l'orchestrateur");
+  k("Run",run.running?`${nf(Math.min(run.duration,s.now-run.started))} / ${nf(run.duration)} s`:(run.started?(run.returncode===0?"terminé":"en erreur"):"aucun"),run.started?`${run.label} · ${run.scenario}`:"prêt");
+}
+
+/* ---------- point d'entrée appelé par l'application ---------- */
+let admTick=0;
+function renderAdmin(force){
+  buildAdmin();renderAdminKpis();renderRun();renderOrch();renderMachines(false);
+  if(S.csvs!==A.csvs){A.csvs=S.csvs;renderFiles()}
+  const n=performance.now();if(force||n-admTick>1500){admTick=n;renderJournal();renderCampaign()}
+  if(Date.now()-A.lastProbe>6000)probeAll();
+}
+function onAdminTab(){buildAdmin();pullFromPilot();loadAdminData();A.lastProbe=0}
+
+["scenario","duration","seed"].forEach(id=>{const e=$(id);if(e)e.addEventListener("change",()=>{pullFromPilot();if(A.built){renderScen();renderEst()}})});
+
+"use strict";
 /* =====================  Application : pilotage, filtres, onglets, boucles  ===================== */
 S.sortKey=null;S.sortDir=1;
 async function api(path,body){
@@ -1691,6 +2076,8 @@ function switchTab(t){
   document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="tab-"+t));
   document.querySelectorAll(".extra").forEach(e=>e.classList.toggle("on",e.id===TAB_EXTRA[t]));
   if(t==="compare")refreshCsvs();
+  $("filters").style.display=t==="admin"?"none":"";$("pilot").style.display=t==="admin"?"none":"";$("btnPilot").style.display=t==="admin"?"none":"";
+  if(t==="admin")onAdminTab();
   if(t==="grafana"){$("grafLink").href="http://"+location.hostname+":3000";$("promLink").href="http://"+location.hostname+":9090/targets";loadProm()}
   renderActive(true);window.scrollTo({top:0});
 }
@@ -1701,6 +2088,7 @@ function renderActive(force){
   computeLive();
   if(S.tab==="flux"){buildStage();updateStage();renderKpis();renderFeed()}
   if(S.tab==="compare"){renderRunList();renderCompareTable();renderWeights()}
+  if(S.tab==="admin")renderAdmin(force);
   CARDS.filter(c=>c.tab===S.tab).forEach(card=>{if(!force&&S.hovering===card.def.id)return;drawCard(card)});
   if(S.selectedNode)renderDetail();
 }

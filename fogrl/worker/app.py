@@ -5,6 +5,7 @@ Endpoints :
     GET  /state        mesures utilisees par l'orchestrateur (file, CPU, batterie, RTT sonde)
     GET  /metrics      exposition Prometheus (file, CPU, batterie, energie, durees de service)
     GET  /health, /info
+    GET  /recent       dernieres requetes recues (tampon circulaire) : ``?after=<seq>&limit=<n>``, pour l'interface de VM
     POST /admin/fail | /admin/recover | /admin/reset      injection de panne (EF-09) et remise a zero
 
 Configuration par variables d'environnement (``WorkerSettings.from_env``) :
@@ -20,6 +21,7 @@ from __future__ import annotations
 import asyncio
 import os
 import time
+from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Callable, Literal, Mapping, Optional
@@ -38,6 +40,7 @@ from ..sim.service import lognormal_factor
 from .runtime import NodeRuntime
 from .workloads import WorkloadExecutor
 
+RECENT_MAX = 500
 SERVICE_BUCKETS = (0.002, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0)
 
 
@@ -137,6 +140,13 @@ def create_app(
     )
     rng = np.random.default_rng()
     holder: dict = {"executor": None, "semaphore": None}
+    # Tampon circulaire des dernieres requetes recues (interface de VM) : acceptees ou rejetees.
+    recent: deque = deque(maxlen=RECENT_MAX)
+    recent_seq = [0]
+
+    def remember(**fields) -> None:
+        recent_seq[0] += 1
+        recent.append({"seq": recent_seq[0], "t": time.time(), "node": profile.node_id, **fields})
 
     def get_executor() -> WorkloadExecutor:
         if holder["executor"] is None:
@@ -187,6 +197,7 @@ def create_app(
             "kind": profile.kind,
             "servers": profile.servers,
             "speed": profile.speed,
+            "max_queue": profile.max_queue,
             "mode": settings.mode,
             "executor": settings.executor,
             "emulate_speed": settings.emulate_speed,
@@ -210,6 +221,7 @@ def create_app(
         reason = runtime.admit(arrived, req.request_id, req.type, req.work_ms)
         if reason is not None:
             requests_total.labels(profile.node_id, req.type, reason).inc()
+            remember(request_id=req.request_id, type=req.type, work_ms=req.work_ms, outcome=reason)
             await network_delay()
             return JSONResponse(
                 status_code=503 if reason == "unavailable" else 429,
@@ -234,6 +246,18 @@ def create_app(
         requests_total.labels(profile.node_id, req.type, "ok").inc()
         service_seconds.labels(profile.node_id, req.type).observe(service_ms / 1000.0)
         wait_seconds.labels(profile.node_id).observe(wait_ms / 1000.0)
+        remember(
+            request_id=req.request_id,
+            type=req.type,
+            work_ms=req.work_ms,
+            outcome="ok",
+            wait_ms=wait_ms,
+            service_ms=service_ms,
+            load=load,
+            energy_j=completion.energy_j,
+            cost=completion.cost,
+            battery_fraction=completion.battery_fraction,
+        )
         await network_delay()
         return {
             "node": profile.node_id,
@@ -247,6 +271,13 @@ def create_app(
             "cost": completion.cost,
             "battery_fraction": completion.battery_fraction,
         }
+
+    @app.get("/recent")
+    async def get_recent(after: int = 0, limit: int = 200) -> dict:
+        """Requetes recues depuis ``after`` (numero de sequence), les plus anciennes d'abord."""
+
+        items = [item for item in recent if item["seq"] > after][: max(1, min(limit, RECENT_MAX))]
+        return {"node": profile.node_id, "seq": recent_seq[0], "items": items}
 
     @app.get("/metrics")
     async def metrics() -> Response:
@@ -267,6 +298,7 @@ def create_app(
     @app.post("/admin/reset")
     async def reset() -> dict:
         runtime.reset(clock())
+        recent.clear()
         return runtime.snapshot(clock())
 
     return app

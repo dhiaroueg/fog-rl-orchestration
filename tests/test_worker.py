@@ -326,3 +326,26 @@ def test_settings_from_env_validate_the_node(tmp_path):
     assert settings.load_profile().servers == 2  # fogC dans configs/nodes/pool6.yaml
     with pytest.raises(ValueError, match="absent"):
         WorkerSettings.from_env({"NODE_ID": "fogZ"}).load_profile()
+
+
+def test_recent_lists_accepted_and_rejected_requests_in_order():
+    async def scenario():
+        async with worker_client(profile(servers=1, max_queue=1)) as client:
+            first = asyncio.create_task(client.post("/process", json=body("a", work_ms=60.0)))
+            await asyncio.sleep(0.02)
+            await client.post("/process", json=body("b"))  # file pleine : rejetee (429)
+            await first
+            everything = (await client.get("/recent")).json()
+            later = (await client.get("/recent", params={"after": everything["items"][0]["seq"]})).json()
+            await client.post("/admin/reset")
+            after_reset = (await client.get("/recent")).json()
+            return everything, later, after_reset
+
+    everything, later, after_reset = asyncio.run(scenario())
+    assert everything["node"] == "n1" and everything["seq"] == 2
+    rejected, accepted = everything["items"]  # la rejetee est notee tout de suite, l'acceptee a la fin
+    assert (rejected["request_id"], rejected["outcome"]) == ("b", "queue_full")
+    assert (accepted["request_id"], accepted["outcome"]) == ("a", "ok")
+    assert accepted["service_ms"] >= 55.0 and accepted["energy_j"] > 0 and accepted["t"] > 0
+    assert [item["request_id"] for item in later["items"]] == ["a"]
+    assert after_reset["items"] == [] and after_reset["seq"] == 2

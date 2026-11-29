@@ -83,6 +83,22 @@ bash scripts/deploy.sh control up      # sur la VM de contrôle : orchestrateur,
 
 Vérification rapide : `curl http://<vm de contrôle>:9000/state` doit lister les 4 nœuds disponibles ; `curl :9000/nodes?fresh=true` les interroge en direct.
 
+### Interfaces web : une page par machine
+
+Deux interfaces sans dépendance (Python seul), à lancer à la racine du projet, hors Docker :
+
+| Où | Commande | Adresse | Contenu |
+|---|---|---|---|
+| PC3 (contrôle) | `python3 scripts/ui_server.py --port 8090` | `http://localhost:8090` | Observatoire (Flux, Courbes, …) + onglet **Admin** : générateur de charge (scénarios, durée, graine), suivi du run, campagne politiques × graines, politique et pannes, état des machines, journal, CSV |
+| chaque VM | `python3 scripts/vm_ui.py --vm vm1` (ou `vm2`, `vm3`) | `http://<IP Tailscale de la VM>:8100` | Requêtes reçues par chaque nœud de cette VM, état (file, CPU, batterie simulée, énergie simulée), courbes, mesures de la machine (CPU, mémoire, réseau), pannes locales |
+
+- `vm_ui.py` n'affiche que les nœuds de la configuration déployée (`--configuration`, `n4` par défaut). `--read-only` retire les boutons de panne.
+- La liste détaillée des requêtes reçues demande la route `GET /recent` du worker : reconstruisez l'image (`bash scripts/deploy.sh build`) et
+  redémarrez les conteneurs. Sans cela, le reste de la page fonctionne et l'interface l'indique.
+- L'onglet Admin retrouve les adresses des VM dans `deploy/compose.control.yml` ; sinon saisissez-les (mémorisées dans le navigateur) et il teste
+  si l'interface de chaque VM répond. Le port 8100 doit être joignable (Tailscale suffit).
+- Les mesures d'énergie et de batterie restent **simulées** (modèle linéaire), comme dans le reste du prototype.
+
 ## 5. Calibration (OS-2, semaine 4 puis recalibration en semaine 15)
 
 Workers démarrés, **sans orchestrateur ni autre charge**, sur le réseau de la VM de contrôle :

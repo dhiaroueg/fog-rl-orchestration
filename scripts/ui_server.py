@@ -4,14 +4,18 @@
 Lancement (WSL, a la racine du projet, orchestrateur deja demarre) :
 
     python3 scripts/ui_server.py
-    puis ouvrir  http://localhost:8080  dans le navigateur de PC3.
+    puis ouvrir  http://localhost:8080  dans le navigateur de PC3 (ou --port 8090 si 8080 est pris).
 
 Ce petit serveur n'a besoin d'aucune bibliotheque en plus de Python. Il :
   - relaie Prometheus (/api/prom) : memes donnees que Grafana, redessinees dans la page ;
   - sert la page scripts/ui_page.html (ou scripts/ui/index.html) ;
   - relaie vers l'orchestrateur (/state, /policy, /admin/...) : le navigateur ne parle qu'a ce serveur ;
   - suit en direct le journal logs/decisions.jsonl (une ligne par requete routee) ;
-  - lance le generateur de charge (meme commande que make/loadgen) et garde le resume de chaque run.
+  - lance le generateur de charge (meme commande que make/loadgen) et garde le resume de chaque run ;
+  - onglet Admin : scenarios (/api/scenarios), machines et test de leurs interfaces (/api/machines, /api/probe),
+    telechargement des CSV (/api/download).
+
+Chaque VM a sa propre interface : python3 scripts/vm_ui.py --vm vm1  (voir docs/runbook.md).
 """
 
 from __future__ import annotations
@@ -19,6 +23,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
 import subprocess
 import sys
@@ -119,14 +124,21 @@ class Runner:
             command = [sys.executable, "-m", "fogrl.loadgen.generator", "--url", self.orchestrator,
                        "--scenario", scenario, "--duration", str(duration), "--seed", str(seed), "--out", out]
             self.process = subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                            text=True)
+                                            text=True, bufsize=1, env={**os.environ, "PYTHONUNBUFFERED": "1"})
             self.status = {"running": True, "started": time.time(), "duration": duration, "scenario": scenario,
-                           "seed": seed, "label": label, "csv": out, "lines": []}
+                           "seed": seed, "label": label, "csv": out, "lines": [], "command": " ".join(command[1:])}
             threading.Thread(target=self._watch, args=(self.process, dict(self.status)), daemon=True).start()
             return {"ok": True, "csv": out}
 
     def _watch(self, process: subprocess.Popen, meta: dict) -> None:
-        output = process.communicate()[0] or ""
+        collected: list[str] = []
+        for line in process.stdout:  # sortie du generateur, ligne par ligne, visible en direct dans l'interface
+            collected.append(line.rstrip("\n"))
+            with self.lock:
+                if self.process is process:
+                    self.status["lines"] = collected[-14:]
+        process.wait()
+        output = "\n".join(collected)
         summary = {}
         for match in re.finditer(r"^\s*([a-z_0-9]+)\s*:\s*(\S+)\s*$", output, re.M):
             try:
@@ -137,7 +149,7 @@ class Runner:
         count = re.search(r"(\d+) requetes", output)
         with self.lock:
             self.status = {**meta, "running": False, "returncode": process.returncode, "finished": time.time(),
-                           "lines": output.strip().splitlines()[-12:]}
+                           "lines": output.strip().splitlines()[-14:]}
             if process.returncode == 0 and summary:
                 self.history.append({"label": meta["label"], "seed": meta["seed"], "scenario": meta["scenario"],
                                      "n": int(count.group(1)) if count else None, "csv": meta["csv"],
@@ -250,6 +262,171 @@ def read_csv_columns(name: str, limit: int = 200_000) -> dict:
     return {"name": name, "n": count, "cols": columns}
 
 
+def read_yaml_file(path: Path) -> dict:
+    try:
+        import yaml  # type: ignore
+
+        with path.open(encoding="utf-8") as handle:
+            return yaml.safe_load(handle) or {}
+    except ImportError:
+        return {}
+    except (OSError, ValueError):
+        return {}
+
+
+def scalar(text: str):
+    text = text.split("#", 1)[0].strip().strip("\"'")
+    for cast in (int, float):
+        try:
+            return cast(text)
+        except ValueError:
+            pass
+    return {"true": True, "false": False}.get(text.lower(), text)
+
+
+def mini_two_level(path: Path, top: str) -> dict:
+    """Secours sans PyYAML : lit `top:` puis `  nom:` puis `    cle: valeur` (le format de scenarios.yaml / requests.yaml)."""
+
+    out: dict[str, dict] = {}
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return out
+    inside, name = False, None
+    for line in lines:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if re.match(rf"^{top}:\s*$", line):
+            inside = True
+            continue
+        if not inside:
+            continue
+        if re.match(r"^\S", line):
+            break
+        m = re.match(r"^  ([A-Za-z0-9_]+):\s*(?:#.*)?$", line)
+        if m:
+            name = m.group(1)
+            out[name] = {}
+            continue
+        m = re.match(r"^    ([A-Za-z0-9_]+):\s*(.*)$", line)
+        if m and name:
+            out[name][m.group(1)] = scalar(m.group(2))
+    return out
+
+
+def read_scenarios() -> dict:
+    """Scenarios de trafic et types de requetes, lus dans configs/ (memes fichiers que le generateur)."""
+
+    scen = read_yaml_file(ROOT / "configs" / "scenarios.yaml").get("scenarios") or mini_two_level(
+        ROOT / "configs" / "scenarios.yaml", "scenarios")
+    reqs = read_yaml_file(ROOT / "configs" / "requests.yaml").get("requests") or mini_two_level(
+        ROOT / "configs" / "requests.yaml", "requests")
+    comments = {}
+    try:  # le commentaire de fin de ligne decrit chaque scenario
+        for line in (ROOT / "configs" / "scenarios.yaml").read_text(encoding="utf-8").splitlines():
+            m = re.match(r"^  ([a-z_0-9]+):\s*(?:#\s*(.*))?$", line)
+            if m and m.group(2):
+                comments[m.group(1)] = m.group(2).strip()
+    except OSError:
+        pass
+    items = [{"name": name, **(spec or {}), "about": comments.get(name, "")} for name, spec in scen.items()]
+    types = [{"name": name, **(spec or {})} for name, spec in reqs.items()]
+    return {"scenarios": items, "types": types, "yaml": bool(scen), **capacity_info(types)}
+
+
+POOL_PATH = ROOT / "configs" / "nodes" / "pool6.yaml"
+
+
+def load_pool() -> list[dict]:
+    """Noeuds de configs/nodes/pool6.yaml (id, vm, kind, speed, servers) ; lecture simple si PyYAML manque."""
+
+    pool = read_yaml_file(POOL_PATH).get("nodes")
+    if pool:
+        return pool
+    try:
+        blocks = re.split(r"^\s*-\s+id:\s*", POOL_PATH.read_text(encoding="utf-8"), flags=re.M)[1:]
+    except OSError:
+        return []
+    out = []
+    for block in blocks:
+        node_id = re.match(r"([A-Za-z0-9_]+)", block)
+        if not node_id:
+            continue
+        item: dict = {"id": node_id.group(1)}
+        for key in ("vm", "kind", "speed", "servers"):
+            m = re.search(rf"^\s+{key}:\s*([^\s#]+)", block, re.M)
+            if m:
+                item[key] = scalar(m.group(1))
+        out.append(item)
+    return out
+
+
+def active_node_ids() -> list[str]:
+    """Noeuds de la configuration deployee (configs/deploy/orchestrator.yaml -> configuration -> pool6.yaml)."""
+
+    try:
+        name = re.search(r"^configuration:\s*([A-Za-z0-9_]+)", (ROOT / "configs/deploy/orchestrator.yaml").read_text(encoding="utf-8"), re.M)
+        text = POOL_PATH.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    if not name:
+        return []
+    m = re.search(rf"^\s+{name.group(1)}:\s*\[([^\]]*)\]", text, re.M)
+    return [x.strip() for x in m.group(1).split(",") if x.strip()] if m else []
+
+
+def capacity_info(types: list[dict]) -> dict:
+    """Debit maximal theorique du fog actif (meme formule que fogrl.config.capacity_rps), pour estimer le debit d'un scenario."""
+
+    weights = sum(float(t.get("weight", 0)) for t in types) or 1.0
+    mean_work = sum(float(t.get("weight", 0)) / weights * float(t.get("work_ms", 0)) for t in types)
+    active = set(active_node_ids())
+    fog = [n for n in load_pool() if (not active or n["id"] in active) and str(n.get("kind", "fog")) != "cloud"]
+    if not mean_work or not fog:
+        return {"capacity_rps": None, "mean_work_ms": mean_work or None, "active": sorted(active)}
+    cap = sum(float(n.get("servers", 1)) * float(n.get("speed", 1)) / mean_work * 1000.0 for n in fog)
+    return {"capacity_rps": cap, "mean_work_ms": mean_work, "active": sorted(active)}
+
+
+VM_TITLES = {"vm1": "PC1 · VM1", "vm2": "PC2 · VM2", "vm3": "PC3 · orchestrateur + cloud"}
+
+
+def read_machines(app: App) -> dict:
+    """Machines du deploiement : noeuds de chaque VM (pool6.yaml) et adresse (deploy/compose.control.yml)."""
+
+    pool = load_pool()
+    by_vm: dict[str, list[str]] = {}
+    for node in pool:
+        by_vm.setdefault(str(node.get("vm") or "vm3"), []).append(str(node["id"]))
+    hosts: dict[str, str] = {}
+    try:  # ORCH_NODE_URLS=fogA=http://100.x.y.z:8001,...
+        text = (ROOT / "deploy" / "compose.control.yml").read_text(encoding="utf-8")
+        for node, host in re.findall(r"([A-Za-z0-9_]+)=https?://([^:/\s,\"']+):\d+", text):
+            hosts.setdefault(node, host)
+    except OSError:
+        pass
+    machines = []
+    for vm, ids in sorted(by_vm.items()):
+        host = next((hosts[i] for i in ids if i in hosts), None)
+        machines.append({"vm": vm, "title": VM_TITLES.get(vm, vm), "nodes": ids, "host": host, "ui_port": 8100})
+    return {"machines": machines, "from_compose": bool(hosts), "pc": app.pc_map}
+
+
+def probe_vm_ui(host: str, port: int) -> dict:
+    """Teste si l'interface d'une VM (scripts/vm_ui.py) repond. Hote et port sont verifies (pas d'URL libre)."""
+
+    if not re.fullmatch(r"[A-Za-z0-9.\-]{1,100}", host or "") or not (1 <= port <= 65535):
+        return {"up": False, "error": "adresse invalide"}
+    started = time.time()
+    try:
+        with urllib.request.urlopen(f"http://{host}:{port}/api/meta", timeout=2.5) as reply:
+            meta = json.loads(reply.read())
+        return {"up": True, "ms": round((time.time() - started) * 1000), "title": meta.get("title"),
+                "nodes": [n.get("id") for n in meta.get("nodes", [])], "read_only": bool(meta.get("read_only"))}
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        return {"up": False, "error": str(getattr(exc, "reason", exc))}
+
+
 def make_handler(app: App):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args) -> None:  # silence
@@ -298,6 +475,33 @@ def make_handler(app: App):
                 q = parse_qs(url.query)
                 return self._send(200, prom_range(app, (q.get("query") or [""])[0], int((q.get("seconds") or ["300"])[0]),
                                                   int((q.get("step") or ["5"])[0])))
+            if url.path == "/api/scenarios":
+                return self._send(200, read_scenarios())
+            if url.path == "/api/machines":
+                return self._send(200, read_machines(app))
+            if url.path == "/api/probe":
+                q = parse_qs(url.query)
+                try:
+                    port = int((q.get("port") or ["8100"])[0])
+                except ValueError:
+                    port = 0
+                return self._send(200, probe_vm_ui((q.get("host") or [""])[0], port))
+            if url.path == "/api/download":
+                name = (parse_qs(url.query).get("name") or [""])[0]
+                path = ROOT / "results" / name
+                if not re.fullmatch(r"[A-Za-z0-9_.-]+\.csv", name) or not path.is_file():
+                    return self._send(404, {"error": "fichier introuvable"})
+                try:
+                    body = path.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/csv; charset=utf-8")
+                    self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    pass
+                return
             if url.path == "/api/csvs":
                 return self._send(200, {"items": list_csvs()})
             if url.path == "/api/csv":
