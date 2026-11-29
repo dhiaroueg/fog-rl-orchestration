@@ -14,7 +14,7 @@ from fogrl.config import EnvConfig, RewardConfig, load_yaml
 from fogrl.evaluation.compare import compare_sim_real
 from fogrl.evaluation.evaluate import evaluate_policy, make_policy
 from fogrl.loadgen.campaign import policy_spec, run_campaign
-from fogrl.loadgen.generator import run_load, run_scenario, summarize_run
+from fogrl.loadgen.generator import fetch_nodes, run_load, run_scenario, summarize_run
 from fogrl.sim.env import FogEnv
 from fogrl.traffic import generate_stream_until
 
@@ -162,3 +162,34 @@ def test_campaign_validates_seeds_and_reports_a_refused_policy(tiny_env, tmp_pat
 def test_policy_spec_builds_baseline_and_model_specs():
     assert policy_spec({"name": "greedy", "type": "baseline"}) == "greedy"
     assert policy_spec({"name": "ppo", "type": "rl", "model": "models/n3/ppo/seed0"}) == "rl:models/n3/ppo/seed0"
+
+
+def test_fetch_nodes_retries_a_transient_pool_timeout_then_succeeds():
+    """Apres une forte charge, une premiere lecture de /nodes peut expirer : on reessaie au lieu de perdre tout le run."""
+
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.path)
+        if len(calls) < 3:
+            raise httpx.PoolTimeout("pool epuise", request=request)
+        return httpx.Response(200, json={"fogA": {"energy_idle_j": 1.0}})
+
+    async def scenario():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://orch") as client:
+            return await fetch_nodes(client)
+
+    assert asyncio.run(scenario()) == {"fogA": {"energy_idle_j": 1.0}}
+    assert len(calls) == 3
+
+
+def test_fetch_nodes_gives_up_after_the_last_attempt():
+    def handler(request):
+        raise httpx.PoolTimeout("pool epuise", request=request)
+
+    async def scenario():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://orch") as client:
+            await fetch_nodes(client, retries=2)
+
+    with pytest.raises(httpx.PoolTimeout):
+        asyncio.run(scenario())

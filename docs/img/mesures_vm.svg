@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 400" width="1100" height="400" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" role="img" aria-label="Temps de service mesurés sur les VM">
+<title>Temps de service mesurés sur les VM</title>
+<defs></defs>
+<rect width="1100" height="400" fill="#ffffff"/>
+<text x="550" y="34" font-size="19" font-weight="700" fill="#191919" text-anchor="middle">Temps de service mesurés sur les vraies machines (médiane, en ms)</text>
+<text x="550" y="58" font-size="12.5" font-weight="400" fill="#555b66" text-anchor="middle">30 mesures par cas · VM1 (fogA, fogB) et VM2 (fogC) · sans charge concurrente · novembre 2026</text>
+<rect x="40" y="84" width="320" height="270" rx="12" fill="#fcfcfd" stroke="#d5dae3" stroke-width="1.5"/>
+<text x="58" y="112" font-size="16" font-weight="700" fill="#191919" text-anchor="start">light</text>
+<circle cx="336" cy="106" r="7" fill="#a3abb8"/>
+<path d="M78,330 V166.3571428571429 a6,6 0 0 1 6,-6 H134 a6,6 0 0 1 6,6 V330 Z" fill="#257de0"/>
+<text x="109.0" y="152.3571428571429" font-size="14" font-weight="700" fill="#191919" text-anchor="middle">7,5</text>
+<text x="109.0" y="348" font-size="12.5" font-weight="600" fill="#555b66" text-anchor="middle">fogA</text>
+<path d="M172,330 V167.4865893094921 a6,6 0 0 1 6,-6 H228 a6,6 0 0 1 6,6 V330 Z" fill="#f47230"/>
+<text x="203.0" y="153.4865893094921" font-size="14" font-weight="700" fill="#191919" text-anchor="middle">7,5</text>
+<text x="203.0" y="348" font-size="12.5" font-weight="600" fill="#555b66" text-anchor="middle">fogB</text>
+<path d="M266,330 V191.88263268023587 a6,6 0 0 1 6,-6 H322 a6,6 0 0 1 6,6 V330 Z" fill="#00b894"/>
+<text x="297.0" y="177.88263268023587" font-size="14" font-weight="700" fill="#191919" text-anchor="middle">6,4</text>
+<text x="297.0" y="348" font-size="12.5" font-weight="600" fill="#555b66" text-anchor="middle">fogC</text>
+<line x1="64" y1="330" x2="340" y2="330" stroke="#d9d9d9" stroke-width="1.4" stroke-linecap="round"/>
+<rect x="410" y="84" width="320" height="270" rx="12" fill="#fcfcfd" stroke="#d5dae3" stroke-width="1.5"/>
+<text x="428" y="112" font-size="16" font-weight="700" fill="#191919" text-anchor="start">medium</text>
+<circle cx="706" cy="106" r="7" fill="#6b7485"/>
+<path d="M448,330 V171.55972934380478 a6,6 0 0 1 6,-6 H504 a6,6 0 0 1 6,6 V330 Z" fill="#257de0"/>
+<text x="479.0" y="157.55972934380478" font-size="14" font-weight="700" fill="#191919" text-anchor="middle">42,7</text>
+<text x="479.0" y="348" font-size="12.5" font-weight="600" fill="#555b66" text-anchor="middle">fogA</text>
+<path d="M542,330 V166.35714285714286 a6,6 0 0 1 6,-6 H598 a6,6 0 0 1 6,6 V330 Z" fill="#f47230"/>
+<text x="573.0" y="152.35714285714286" font-size="14" font-weight="700" fill="#191919" text-anchor="middle">44,0</text>
+<text x="573.0" y="348" font-size="12.5" font-weight="600" fill="#555b66" text-anchor="middle">fogB</text>
+<path d="M636,330 V218.99961056662556 a6,6 0 0 1 6,-6 H692 a6,6 0 0 1 6,6 V330 Z" fill="#00b894"/>
+<text x="667.0" y="204.99961056662556" font-size="14" font-weight="700" fill="#191919" text-anchor="middle">30,4</text>
+<text x="667.0" y="348" font-size="12.5" font-weight="600" fill="#555b66" text-anchor="middle">fogC</text>
+<line x1="434" y1="330" x2="710" y2="330" stroke="#d9d9d9" stroke-width="1.4" stroke-linecap="round"/>
+<rect x="780" y="84" width="320" height="270" rx="12" fill="#fcfcfd" stroke="#d5dae3" stroke-width="1.5"/>
+<text x="798" y="112" font-size="16" font-weight="700" fill="#191919" text-anchor="start">heavy</text>
+<circle cx="1076" cy="106" r="7" fill="#353b48"/>
+<path d="M818,330 V166.35714285714286 a6,6 0 0 1 6,-6 H874 a6,6 0 0 1 6,6 V330 Z" fill="#257de0"/>
+<text x="849.0" y="152.35714285714286" font-size="14" font-weight="700" fill="#191919" text-anchor="middle">262,8</text>
+<text x="849.0" y="348" font-size="12.5" font-weight="600" fill="#555b66" text-anchor="middle">fogA</text>
+<path d="M912,330 V235.64761451678675 a6,6 0 0 1 6,-6 H968 a6,6 0 0 1 6,6 V330 Z" fill="#f47230"/>
+<text x="943.0" y="221.64761451678675" font-size="14" font-weight="700" fill="#191919" text-anchor="middle">155,4</text>
+<text x="943.0" y="348" font-size="12.5" font-weight="600" fill="#555b66" text-anchor="middle">fogB</text>
+<path d="M1006,330 V269.4341443523175 a6,6 0 0 1 6,-6 H1062 a6,6 0 0 1 6,6 V330 Z" fill="#00b894"/>
+<text x="1037.0" y="255.4341443523175" font-size="14" font-weight="700" fill="#191919" text-anchor="middle">103,1</text>
+<text x="1037.0" y="348" font-size="12.5" font-weight="600" fill="#555b66" text-anchor="middle">fogC</text>
+<line x1="804" y1="330" x2="1080" y2="330" stroke="#d9d9d9" stroke-width="1.4" stroke-linecap="round"/>
+<text x="550" y="384" font-size="12.5" font-weight="600" fill="#4a35a8" text-anchor="middle">Les nœuds se distinguent surtout sur les requêtes lourdes : ~2,5 × plus lent sur fogA que sur fogC.</text>
+</svg>

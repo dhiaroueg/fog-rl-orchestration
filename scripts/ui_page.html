@@ -168,6 +168,8 @@ code{font:12px ui-monospace,Consolas,monospace;background:#f0f1f4;padding:1px 6p
 a.btn{display:inline-block}
 table.t th.l,table.t td.l{text-align:left}
 
+table.t.cp th,table.t.cp td{padding:5px 6px}
+
 </style>
 </head>
 <body>
@@ -875,7 +877,7 @@ addCard("flux",{id:"sankey",title:"Flux : type → nœud → verdict",sub:"Large
 }});
 
 /* ---------- matrice type × nœud ---------- */
-addCard("flux",{id:"matrix",title:"Qui reçoit quoi ?",sub:"Part de chaque type envoyée à chaque nœud (ligne = 100 %).",span:"c1",h:360,m:{t:30,r:78,b:40,l:62},render(c){
+addCard("flux",{id:"matrix",title:"Qui reçoit quoi ?",sub:"Part de chaque type envoyée à chaque nœud (ligne = 100 %).",span:"c1",h:360,m:{t:30,r:84,b:40,l:62},render(c){
   const rs=S.L.rs;if(!rs.length)return c.empty();
   const {ids,M,tot,ntot}=crossCounts(rs),vis=ids.filter(nodeVisible);
   const x=d3.scaleBand().domain(vis).range([0,c.iw]).padding(.06),y=d3.scaleBand().domain(TYPES).range([0,c.ih-34]).padding(.06);
@@ -886,8 +888,8 @@ addCard("flux",{id:"matrix",title:"Qui reçoit quoi ?",sub:"Part de chaque type 
       const cell=c.g.append("rect").attr("x",x(n)).attr("y",y(t)).attr("width",x.bandwidth()).attr("height",y.bandwidth()).attr("rx",5).attr("fill",col)
         .on("pointermove",evt=>Tip.show(evt,`${t} → ${n}`,[{name:measureName(),value:measureFmt(v)},{name:`part des ${t}`,value:fPct(sh)}])).on("pointerleave",()=>Tip.hide());
       if(x.bandwidth()>34)c.g.append("text").attr("x",x(n)+x.bandwidth()/2).attr("y",y(t)+y.bandwidth()/2).attr("dy",".35em").attr("text-anchor","middle").attr("pointer-events","none").attr("font-size",11.5).attr("font-weight",650).attr("fill",darkBlue(Math.sqrt(sh))?"#fff":INK).text(fPct(sh,0))});
-    const w=(tot[t]||0)/grand*(c.m.r-12);c.g.append("path").attr("d",roundedBar(c.iw+8,y(t)+y.bandwidth()/2-5,Math.max(2,w*2.2),10,4,true)).attr("fill",TYPE_COL[t]);
-    c.g.append("text").attr("x",c.iw+10+Math.max(2,w*2.2)+4).attr("y",y(t)+y.bandwidth()/2).attr("dy",".35em").attr("fill",INK2).attr("font-size",10.5).text(fPct((tot[t]||0)/grand,0));
+    const bw=Math.max(2,(tot[t]||0)/grand*34);c.g.append("path").attr("d",roundedBar(c.iw+8,y(t)+y.bandwidth()/2-5,bw,10,4,true)).attr("fill",TYPE_COL[t]);
+    c.g.append("text").attr("x",c.iw+10+bw+4).attr("y",y(t)+y.bandwidth()/2).attr("dy",".35em").attr("fill",INK2).attr("font-size",10.5).text(fPct((tot[t]||0)/grand,0));
   });
   vis.forEach(n=>{const w=((ntot[n]||0)/grand);c.g.append("path").attr("d",roundedBar(x(n)+x.bandwidth()/2-5,c.ih-30,10,Math.max(2,w*26),4,false)).attr("transform",`translate(0,${26-Math.max(2,w*26)})`).attr("fill",nodeColor(n));
     c.g.append("text").attr("x",x(n)+x.bandwidth()/2).attr("y",c.ih+4).attr("text-anchor","middle").attr("fill",INK2).attr("font-size",10.5).text(fPct(w,0))});
@@ -1573,7 +1575,7 @@ addCard("compare",{id:"cPareto",title:"Compromis (front de Pareto)",sub:"Choisis
   c.table(["run",mx.name,my.name,"coût","sur le front"],ok.map(r=>[r.dname,mx.f(r.m[kx]),my.f(r.m[ky]),nf(r.m.co,4),front.includes(r)?"oui":"non"]));
 }});
 /* ---------- écarts par rapport à la référence ---------- */
-addCard("compare",{id:"cDelta",title:"Écart par rapport à la référence",sub:"Une barre par run (couleur = run). À droite sur fond bleu : mieux que la référence ; à gauche sur fond rouge, barre plus pâle : moins bien. Traits fins : intervalle de confiance à 95 %. « » » : la barre dépasse l'échelle, la vraie valeur est écrite.",span:"cf",h:()=>{const n=Math.max(1,selectedRuns().length-1);return Math.max(360,Math.min(860,9*(n*15+16)+50))},m:{t:10,r:70,b:28,l:120},render(c){
+addCard("compare",{id:"cDelta",title:"Écart par rapport à la référence",sub:"Une barre par run (couleur = run). À droite sur fond bleu : mieux que la référence ; à gauche sur fond rouge, barre plus pâle : moins bien. Traits fins : intervalle de confiance à 95 %. « ou » devant une valeur : la barre dépasse l'échelle, la vraie valeur est écrite.",span:"cf",h:()=>{const n=Math.max(1,selectedRuns().length-1);return Math.max(360,Math.min(860,9*(n*15+16)+50))},m:{t:10,r:70,b:28,l:120},render(c){
   const rs=needRuns(c,2);if(!rs)return;const ref=refRun(rs),others=rs.filter(r=>r.id!==ref.id);runLegend(c,others,"rect");
   const keys=["dl","mean","p95","p99","rej","en","co","thr","dec99"].filter(k=>ref.m[k]!=null&&ref.m[k]!==0);
   const imp=(r,k)=>{const m=MBY(k),d=100*(r.m[k]/ref.m[k]-1);return m.hi?d:-d};
@@ -1946,11 +1948,11 @@ function renderOrch(){
   box.forEach(b=>{b.classList.toggle("pri",b.dataset.m===mode)});
   const host=$("admNodes");host.textContent="";
   if(!s||!s.ok){host.appendChild(E("div","hint",s&&s.error?s.error:"orchestrateur injoignable"));return}
-  const t=E("table","t"),hr=E("tr");["Nœud","État","File","CPU","RTT","En cours","Batterie",""].forEach((c,i)=>hr.appendChild(E("th",i?null:"l",c)));const th=E("thead");th.appendChild(hr);t.appendChild(th);
+  const t=E("table","t cp"),hr=E("tr");["Nœud","État","File","CPU","RTT","Batterie",""].forEach((c,i)=>hr.appendChild(E("th",i?null:"l",c)));const th=E("thead");th.appendChild(hr);t.appendChild(th);
   const tb=E("tbody");
   s.orch.nodes.forEach(n=>{const tr=E("tr"),c0=E("td","l"),d=E("span","dot");d.style.cssText=`display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:${nodeColor(n.node_id)}`;c0.append(d,document.createTextNode(n.node_id+" · "+pcOf(n.node_id)));tr.appendChild(c0);
     const st=E("td");st.appendChild(n.available?pill("ok","✓ en service"):pill("bad","✖ hors service"));tr.appendChild(st);
-    tr.appendChild(E("td",null,fMs(n.queue_ms)));tr.appendChild(E("td",null,fPct(n.cpu_load,0)));tr.appendChild(E("td",null,fMs(n.rtt_ms)));tr.appendChild(E("td",null,nf(n.in_flight,0)));
+    tr.appendChild(E("td",null,fMs(n.queue_ms)));tr.appendChild(E("td",null,fPct(n.cpu_load,0)));tr.appendChild(E("td",null,fMs(n.rtt_ms)));
     tr.appendChild(E("td",null,n.battery_fraction==null?"secteur":fPct(n.battery_fraction,0)));
     const ac=E("td");const mkb=(act,lab,cls)=>{const k=n.node_id+act,b=E("button","btn sm "+(cls||""),A.armed===k?"Confirmer ?":lab);if(A.armed===k)b.classList.add("dng");
       b.onclick=()=>{if(act==="fail"&&A.armed!==k){A.armed=k;setTimeout(()=>{if(A.armed===k){A.armed=null;renderOrch()}},4000);renderOrch();return}A.armed=null;act2(n.node_id,act)};return b};

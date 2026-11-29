@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" role="img" aria-label="Boucle d'apprentissage par renforcement : observation, action, récompense">
+<title>Boucle d'apprentissage par renforcement : observation, action, récompense</title>
+<defs><marker id="a8a909c" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#8a909c"/></marker><marker id="af47230" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#f47230"/></marker></defs>
+<rect width="1200" height="520" fill="#ffffff"/>
+<text x="600" y="40" font-size="20" font-weight="700" fill="#191919" text-anchor="middle">Un pas de décision = l'arrivée d'une requête</text>
+<text x="600" y="68" font-size="14" font-weight="400" fill="#555b66" text-anchor="middle">L'agent essaie, reçoit une récompense, et améliore sa façon de choisir (PPO, DQN ou A2C, Stable-Baselines3).</text>
+<text x="600" y="100" font-size="13" font-weight="600" fill="#4a35a8" text-anchor="middle">Entraînement : dans le simulateur, des milliers d'épisodes de 2 000 requêtes · Utilisation réelle : décisions seules (modèle figé).</text>
+<rect x="30" y="190" width="200" height="120" rx="12" fill="#f7f8fa" stroke="#d5dae3" stroke-width="1.5"/>
+<text x="130" y="222" font-size="15" font-weight="700" fill="#191919" text-anchor="middle">Une requête arrive</text>
+<text x="130" y="248" font-size="12.5" font-weight="400" fill="#555b66" text-anchor="middle">type : light · medium · heavy</text>
+<text x="130" y="267" font-size="12.5" font-weight="400" fill="#555b66" text-anchor="middle">travail (ms), échéance (ms)</text>
+<text x="130" y="286" font-size="12.5" font-weight="400" fill="#555b66" text-anchor="middle">débit d'arrivée récent</text>
+<rect x="290" y="150" width="270" height="200" rx="14" fill="#f5f9ff" stroke="#cfe0f7" stroke-width="1.8"/>
+<text x="425" y="182" font-size="16" font-weight="700" fill="#257de0" text-anchor="middle">Observation</text>
+<text x="425" y="202" font-size="12" font-weight="600" fill="#555b66" text-anchor="middle">22 valeurs (4 nœuds) · 30 (6 emplacements)</text>
+<text x="310" y="232.0" font-size="12.8" font-weight="400" fill="#555b66" text-anchor="start">Pour chaque nœud :</text>
+<text x="310" y="251.5" font-size="12.8" font-weight="400" fill="#555b66" text-anchor="start">• file d'attente (ms)</text>
+<text x="310" y="271.0" font-size="12.8" font-weight="400" fill="#555b66" text-anchor="start">• charge CPU lissée</text>
+<text x="310" y="290.5" font-size="12.8" font-weight="400" fill="#555b66" text-anchor="start">• latence réseau (RTT)</text>
+<text x="310" y="310.0" font-size="12.8" font-weight="400" fill="#555b66" text-anchor="start">• batterie restante</text>
+<text x="310" y="329.5" font-size="12.8" font-weight="400" fill="#555b66" text-anchor="start">+ la requête + le débit</text>
+<rect x="620" y="150" width="200" height="200" rx="14" fill="#fbfaff" stroke="#d9d2f5" stroke-width="2"/>
+<text x="720" y="182" font-size="17" font-weight="700" fill="#4a35a8" text-anchor="middle">Agent PPO</text>
+<text x="720" y="202" font-size="12.5" font-weight="400" fill="#555b66" text-anchor="middle">réseau de neurones</text>
+<line x1="660" y1="250" x2="720" y2="240" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="660" y1="250" x2="720" y2="265" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="660" y1="250" x2="720" y2="290" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="660" y1="250" x2="720" y2="315" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="660" y1="280" x2="720" y2="240" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="660" y1="280" x2="720" y2="265" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="660" y1="280" x2="720" y2="290" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="660" y1="280" x2="720" y2="315" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="660" y1="310" x2="720" y2="240" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="660" y1="310" x2="720" y2="265" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="660" y1="310" x2="720" y2="290" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="660" y1="310" x2="720" y2="315" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="720" y1="240" x2="780" y2="262" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="720" y1="240" x2="780" y2="298" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="720" y1="265" x2="780" y2="262" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="720" y1="265" x2="780" y2="298" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="720" y1="290" x2="780" y2="262" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="720" y1="290" x2="780" y2="298" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="720" y1="315" x2="780" y2="262" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<line x1="720" y1="315" x2="780" y2="298" stroke="#b9a5ff" stroke-width="1.2" stroke-opacity=".7"/>
+<circle cx="660" cy="250" r="8" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="660" cy="280" r="8" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="660" cy="310" r="8" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="720" cy="240" r="8" fill="#6a4ce2" stroke="#fff" stroke-width="2"/>
+<circle cx="720" cy="265" r="8" fill="#6a4ce2" stroke="#fff" stroke-width="2"/>
+<circle cx="720" cy="290" r="8" fill="#6a4ce2" stroke="#fff" stroke-width="2"/>
+<circle cx="720" cy="315" r="8" fill="#6a4ce2" stroke="#fff" stroke-width="2"/>
+<circle cx="780" cy="262" r="8" fill="#f47230" stroke="#fff" stroke-width="2"/>
+<circle cx="780" cy="298" r="8" fill="#f47230" stroke="#fff" stroke-width="2"/>
+<rect x="880" y="150" width="290" height="200" rx="14" fill="#fff8f2" stroke="#f5d9c6" stroke-width="1.8"/>
+<text x="1025" y="182" font-size="16" font-weight="700" fill="#f47230" text-anchor="middle">Action</text>
+<text x="1025" y="204" font-size="12.5" font-weight="400" fill="#555b66" text-anchor="middle">choisir le nœud qui traite la requête</text>
+<rect x="902" y="232" width="52" height="26" rx="13.0" fill="#257de0"/>
+<text x="928.0" y="249.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">fogA</text>
+<rect x="962" y="232" width="52" height="26" rx="13.0" fill="#f47230"/>
+<text x="988.0" y="249.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">fogB</text>
+<rect x="1022" y="232" width="52" height="26" rx="13.0" fill="#00b894"/>
+<text x="1048.0" y="249.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">fogC</text>
+<rect x="1082" y="232" width="59" height="26" rx="13.0" fill="#6a4ce2"/>
+<text x="1111.5" y="249.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">cloud</text>
+<text x="1025" y="300" font-size="11.8" font-weight="400" fill="#8a909c" text-anchor="middle" font-style="italic">un nœud absent ou en panne est masqué</text>
+<text x="1025" y="322" font-size="11.8" font-weight="400" fill="#8a909c" text-anchor="middle" font-style="italic">(masque d'actions)</text>
+<rect x="620" y="392" width="550" height="100" rx="14" fill="#f6fbf7" stroke="#cfe8d4" stroke-width="1.8"/>
+<text x="895" y="420" font-size="15" font-weight="700" fill="#0aac23" text-anchor="middle">Le nœud exécute la requête</text>
+<text x="895" y="444" font-size="12.5" font-weight="400" fill="#555b66" text-anchor="middle">file FIFO · énergie P = P repos + (P max − P repos) × CPU</text>
+<text x="895" y="463" font-size="12.5" font-weight="400" fill="#555b66" text-anchor="middle">batterie virtuelle · pannes · latence réseau</text>
+<text x="895" y="482" font-size="12" font-weight="700" fill="#8a909c" text-anchor="middle">→ nouvel état = prochaine observation</text>
+<rect x="30" y="392" width="560" height="100" rx="14" fill="#fffaf0" stroke="#f3e1b3" stroke-width="1.8"/>
+<text x="310" y="420" font-size="15" font-weight="700" fill="#a36b00" text-anchor="middle">Récompense  (plus c'est haut, mieux c'est)</text>
+<text x="310" y="448" font-size="13" font-weight="600" fill="#191919" text-anchor="middle">r = −( w1·latence + w2·énergie + w3·coût + w4·[échéance ratée] + w5·[rejet] )</text>
+<text x="310" y="472" font-size="12" font-weight="400" fill="#555b66" text-anchor="middle">poids de départ : 1,0 · 0,5 · 0,3 · 2,0 · 5,0 (étudiés par ablation)</text>
+<line x1="230" y1="250" x2="290" y2="250" stroke="#8a909c" stroke-width="2.2" stroke-linecap="round" marker-end="url(#a8a909c)"/>
+<line x1="560" y1="250" x2="620" y2="250" stroke="#8a909c" stroke-width="2.2" stroke-linecap="round" marker-end="url(#a8a909c)"/>
+<line x1="820" y1="250" x2="880" y2="250" stroke="#8a909c" stroke-width="2.2" stroke-linecap="round" marker-end="url(#a8a909c)"/>
+<line x1="1025" y1="350" x2="1025" y2="392" stroke="#8a909c" stroke-width="2.2" stroke-linecap="round" marker-end="url(#a8a909c)"/>
+<line x1="620" y1="442" x2="590" y2="442" stroke="#8a909c" stroke-width="2.2" stroke-linecap="round" marker-end="url(#a8a909c)"/>
+<path d="M500,392 C500,362 700,380 700,352" fill="none" stroke="#f47230" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#af47230)"/>
+<text x="716" y="378" font-size="12" font-weight="700" fill="#f47230" text-anchor="start">signal d'apprentissage</text>
+</svg>

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" role="img" aria-label="Déploiement sur 3 machines reliées par Tailscale">
+<title>Déploiement sur 3 machines reliées par Tailscale</title>
+<defs><marker id="a8a909c" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#8a909c"/></marker></defs>
+<rect width="1200" height="700" fill="#ffffff"/>
+<rect x="465" y="6" width="270" height="36" rx="12" fill="#f4f4f6" stroke="#d5dae3" stroke-width="1.5"/>
+<text x="600" y="29" font-size="14" font-weight="700" fill="#191919" text-anchor="middle">Navigateur (vous, l'encadrante)</text>
+<rect x="30" y="86" width="350" height="476" rx="16" fill="#fcfcfd" stroke="#d5dae3" stroke-width="1.6"/>
+<rect x="30" y="86" width="350" height="46" rx="16" fill="#257de0" stroke="#257de0" stroke-width="0"/>
+<rect x="30" y="110" width="350" height="22" rx="0" fill="#257de0" stroke="#257de0" stroke-width="0"/>
+<text x="48" y="116" font-size="16" font-weight="700" fill="#ffffff" text-anchor="start">PC1 · Dell i3 · VM1</text>
+<rect x="425" y="86" width="350" height="476" rx="16" fill="#fcfcfd" stroke="#d5dae3" stroke-width="1.6"/>
+<rect x="425" y="86" width="350" height="46" rx="16" fill="#00b894" stroke="#00b894" stroke-width="0"/>
+<rect x="425" y="110" width="350" height="22" rx="0" fill="#00b894" stroke="#00b894" stroke-width="0"/>
+<text x="443" y="116" font-size="16" font-weight="700" fill="#ffffff" text-anchor="start">PC2 · Lenovo Ryzen 5 · VM2</text>
+<rect x="820" y="86" width="350" height="476" rx="16" fill="#fcfcfd" stroke="#d5dae3" stroke-width="1.6"/>
+<rect x="820" y="86" width="350" height="46" rx="16" fill="#6a4ce2" stroke="#6a4ce2" stroke-width="0"/>
+<rect x="820" y="110" width="350" height="22" rx="0" fill="#6a4ce2" stroke="#6a4ce2" stroke-width="0"/>
+<text x="838" y="116" font-size="16" font-weight="700" fill="#ffffff" text-anchor="start">PC3 · G5 i7 · VM3 (contrôle)</text>
+<line x1="600" y1="42" x2="600" y2="64" stroke="#8a909c" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 4"/>
+<line x1="205" y1="64" x2="995" y2="64" stroke="#8a909c" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 4"/>
+<line x1="205" y1="64" x2="205" y2="86" stroke="#8a909c" stroke-width="1.6" stroke-linecap="round" marker-end="url(#a8a909c)"/>
+<line x1="600" y1="64" x2="600" y2="86" stroke="#8a909c" stroke-width="1.6" stroke-linecap="round" marker-end="url(#a8a909c)"/>
+<line x1="995" y1="64" x2="995" y2="86" stroke="#8a909c" stroke-width="1.6" stroke-linecap="round" marker-end="url(#a8a909c)"/>
+<text x="618" y="58" font-size="11.5" font-weight="600" fill="#8a909c" text-anchor="start">HTTP :8090 et :8100</text>
+<rect x="48" y="150" width="314" height="58" rx="12" fill="#ffffff" stroke="#d5dae3" stroke-width="1.5"/>
+<rect x="48" y="150" width="6" height="58" rx="3" fill="#257de0" stroke="#257de0" stroke-width="0"/>
+<text x="66" y="174" font-size="13.5" font-weight="700" fill="#191919" text-anchor="start">Page de la VM · vm_ui.py :8100</text>
+<text x="66" y="195" font-size="12" font-weight="400" fill="#555b66" text-anchor="start">requêtes reçues, état des nœuds, CPU / mémoire</text>
+<rect x="443" y="150" width="314" height="58" rx="12" fill="#ffffff" stroke="#d5dae3" stroke-width="1.5"/>
+<rect x="443" y="150" width="6" height="58" rx="3" fill="#00b894" stroke="#00b894" stroke-width="0"/>
+<text x="461" y="174" font-size="13.5" font-weight="700" fill="#191919" text-anchor="start">Page de la VM · vm_ui.py :8100</text>
+<text x="461" y="195" font-size="12" font-weight="400" fill="#555b66" text-anchor="start">requêtes reçues, état du nœud, CPU / mémoire</text>
+<rect x="838" y="150" width="314" height="58" rx="12" fill="#ffffff" stroke="#d5dae3" stroke-width="1.5"/>
+<rect x="838" y="150" width="6" height="58" rx="3" fill="#6a4ce2" stroke="#6a4ce2" stroke-width="0"/>
+<text x="856" y="174" font-size="13.5" font-weight="700" fill="#191919" text-anchor="start">Observatoire + Admin · ui_server.py :8090</text>
+<text x="856" y="195" font-size="12" font-weight="400" fill="#555b66" text-anchor="start">flux, courbes, générateur de charge, campagnes</text>
+<rect x="48" y="224" width="314" height="86" rx="12" fill="#ffffff" stroke="#d5dae3" stroke-width="1.5"/>
+<rect x="48" y="224" width="6" height="86" rx="3" fill="#257de0" stroke="#257de0" stroke-width="0"/>
+<text x="66" y="248" font-size="13.5" font-weight="700" fill="#191919" text-anchor="start">fogA · :8001</text>
+<text x="66" y="269" font-size="12" font-weight="400" fill="#555b66" text-anchor="start">vitesse 0,5 · 1 serveur · 0,5 vCPU</text>
+<text x="66" y="287" font-size="12" font-weight="400" fill="#555b66" text-anchor="start">batterie simulée 120 J</text>
+<rect x="48" y="322" width="314" height="86" rx="12" fill="#ffffff" stroke="#d5dae3" stroke-width="1.5"/>
+<rect x="48" y="322" width="6" height="86" rx="3" fill="#f47230" stroke="#f47230" stroke-width="0"/>
+<text x="66" y="346" font-size="13.5" font-weight="700" fill="#191919" text-anchor="start">fogB · :8002</text>
+<text x="66" y="367" font-size="12" font-weight="400" fill="#555b66" text-anchor="start">vitesse 1 · 1 serveur · 1 vCPU</text>
+<text x="66" y="385" font-size="12" font-weight="400" fill="#555b66" text-anchor="start">batterie simulée 400 J</text>
+<rect x="443" y="224" width="314" height="86" rx="12" fill="#ffffff" stroke="#d5dae3" stroke-width="1.5"/>
+<rect x="443" y="224" width="6" height="86" rx="3" fill="#00b894" stroke="#00b894" stroke-width="0"/>
+<text x="461" y="248" font-size="13.5" font-weight="700" fill="#191919" text-anchor="start">fogC · :8003</text>
+<text x="461" y="269" font-size="12" font-weight="400" fill="#555b66" text-anchor="start">vitesse 1 · 2 serveurs · 2 vCPU</text>
+<text x="461" y="287" font-size="12" font-weight="400" fill="#555b66" text-anchor="start">alimentation secteur</text>
+<rect x="838" y="224" width="314" height="58" rx="12" fill="#ffffff" stroke="#d5dae3" stroke-width="1.5"/>
+<rect x="838" y="224" width="6" height="58" rx="3" fill="#6a4ce2" stroke="#6a4ce2" stroke-width="0"/>
+<text x="856" y="248" font-size="13.5" font-weight="700" fill="#191919" text-anchor="start">Page de la VM · vm_ui.py :8100</text>
+<text x="856" y="269" font-size="12" font-weight="400" fill="#555b66" text-anchor="start">nœud cloud</text>
+<rect x="838" y="294" width="314" height="62" rx="12" fill="#ffffff" stroke="#d5dae3" stroke-width="1.5"/>
+<rect x="838" y="294" width="6" height="62" rx="3" fill="#4a35a8" stroke="#4a35a8" stroke-width="0"/>
+<text x="856" y="318" font-size="13.5" font-weight="700" fill="#191919" text-anchor="start">Orchestrateur · :9000</text>
+<text x="856" y="339" font-size="12" font-weight="400" fill="#555b66" text-anchor="start">agent PPO ou heuristique · journal JSONL</text>
+<rect x="838" y="368" width="314" height="62" rx="12" fill="#ffffff" stroke="#d5dae3" stroke-width="1.5"/>
+<rect x="838" y="368" width="6" height="62" rx="3" fill="#6a4ce2" stroke="#6a4ce2" stroke-width="0"/>
+<text x="856" y="392" font-size="13.5" font-weight="700" fill="#191919" text-anchor="start">cloud · :8006</text>
+<text x="856" y="413" font-size="12" font-weight="400" fill="#555b66" text-anchor="start">vitesse 1,5 · 8 serveurs · 4 vCPU</text>
+<rect x="838" y="442" width="314" height="50" rx="12" fill="#ffffff" stroke="#d5dae3" stroke-width="1.5"/>
+<rect x="838" y="442" width="6" height="50" rx="3" fill="#f47230" stroke="#f47230" stroke-width="0"/>
+<text x="856" y="466" font-size="13.5" font-weight="700" fill="#191919" text-anchor="start">Prometheus :9090 · Grafana :3000</text>
+<rect x="838" y="502" width="314" height="50" rx="12" fill="#ffffff" stroke="#d5dae3" stroke-width="1.5"/>
+<rect x="838" y="502" width="6" height="50" rx="3" fill="#257de0" stroke="#257de0" stroke-width="0"/>
+<text x="856" y="526" font-size="13.5" font-weight="700" fill="#191919" text-anchor="start">Générateur de charge (asyncio + httpx)</text>
+<text x="60" y="450" font-size="12.5" font-weight="400" fill="#8a909c" text-anchor="start">Chaque conteneur : limites CPU / mémoire</text>
+<text x="60" y="469" font-size="12.5" font-weight="400" fill="#8a909c" text-anchor="start">(cgroups Docker) et latence réseau émulée</text>
+<text x="60" y="488" font-size="12.5" font-weight="400" fill="#8a909c" text-anchor="start">(tc netem) pour reproduire des machines</text>
+<text x="60" y="507" font-size="12.5" font-weight="400" fill="#8a909c" text-anchor="start">de puissances différentes.</text>
+<text x="455" y="350" font-size="12.5" font-weight="400" fill="#8a909c" text-anchor="start">Les trois machines sont volontairement</text>
+<text x="455" y="369" font-size="12.5" font-weight="400" fill="#8a909c" text-anchor="start">de puissances différentes :</text>
+<text x="455" y="388" font-size="12.5" font-weight="400" fill="#8a909c" text-anchor="start">c'est ce qui rend le routage intéressant.</text>
+<rect x="30" y="600" width="1140" height="52" rx="26" fill="#f1eefc" stroke="#d7ccf5" stroke-width="1.6"/>
+<text x="600" y="622" font-size="15" font-weight="700" fill="#4a35a8" text-anchor="middle">Réseau privé Tailscale (WireGuard) : chaque machine a une IP 100.x.y.z</text>
+<text x="600" y="641" font-size="12.5" font-weight="400" fill="#555b66" text-anchor="middle">Orchestrateur → nœuds : POST /process et GET /state · Prometheus → /metrics · navigateur → pages :8090 / :8100</text>
+<line x1="205" y1="562" x2="205" y2="600" stroke="#b7a8ee" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="5 4"/>
+<line x1="600" y1="562" x2="600" y2="600" stroke="#b7a8ee" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="5 4"/>
+<line x1="995" y1="562" x2="995" y2="600" stroke="#b7a8ee" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="5 4"/>
+<text x="600" y="686" font-size="12" font-weight="400" fill="#8a909c" text-anchor="middle" font-style="italic">Orchestrateur, Prometheus et Grafana sont sur la VM de contrôle (PC3 par défaut).</text>
+</svg>

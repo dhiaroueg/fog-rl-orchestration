@@ -124,10 +124,19 @@ def summarize_run(
     return summary
 
 
-async def fetch_nodes(client: httpx.AsyncClient) -> dict:
-    reply = await client.get("/nodes", params={"fresh": True})
-    reply.raise_for_status()
-    return reply.json()
+async def fetch_nodes(client: httpx.AsyncClient, retries: int = 3) -> dict:
+    """Etat frais des noeuds. Quelques essais : juste apres une charge elevee, l'orchestrateur peut repondre lentement."""
+
+    for attempt in range(retries):
+        try:
+            reply = await client.get("/nodes", params={"fresh": True})
+            reply.raise_for_status()
+            return reply.json()
+        except httpx.HTTPError:
+            if attempt == retries - 1:
+                raise
+            await asyncio.sleep(1.0 + attempt)
+    raise RuntimeError("inatteignable")  # pragma: no cover
 
 
 async def run_scenario(
@@ -197,7 +206,10 @@ def main(argv: Optional[Sequence[str]] = None) -> None:  # pragma: no cover - ne
     config = EnvConfig.from_yaml(args.env, {"configuration": args.configuration, "scenarios": [args.scenario]})
 
     async def main_async() -> None:
-        async with httpx.AsyncClient(base_url=args.url, timeout=30.0) as client:
+        # Le goulot doit etre le systeme teste, pas le generateur : autant de connexions que de requetes en vol
+        # (par defaut httpx n'en ouvre que 100, d'ou des "PoolTimeout" sous forte charge).
+        limits = httpx.Limits(max_connections=1000, max_keepalive_connections=100)
+        async with httpx.AsyncClient(base_url=args.url, timeout=30.0, limits=limits) as client:
             summary, rows = await run_scenario(
                 client, config, args.configuration, args.scenario, args.seed, duration_s=args.duration
             )
