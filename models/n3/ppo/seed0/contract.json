@@ -1,0 +1,276 @@
+{
+  "algo": "ppo",
+  "level": "n3",
+  "train_seed": 0,
+  "total_timesteps": 100000,
+  "n_envs": 8,
+  "obs_normalized": false,
+  "reward_normalized": true,
+  "hyperparameters": {
+    "n_steps": 256,
+    "batch_size": 256,
+    "n_epochs": 10,
+    "learning_rate": 0.0003,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "ent_coef": 0.01,
+    "clip_range": 0.2,
+    "net_arch": [
+      64,
+      64
+    ]
+  },
+  "contract": {
+    "spec_version": 2,
+    "node_ids": [
+      "fogA",
+      "fogB",
+      "fogC",
+      "fogD",
+      "fogE",
+      "cloud"
+    ],
+    "observation_dim": 30,
+    "feature_names": [
+      "fogA.queue_ms",
+      "fogA.cpu_load",
+      "fogA.net_rtt_ms",
+      "fogA.battery_fraction",
+      "fogB.queue_ms",
+      "fogB.cpu_load",
+      "fogB.net_rtt_ms",
+      "fogB.battery_fraction",
+      "fogC.queue_ms",
+      "fogC.cpu_load",
+      "fogC.net_rtt_ms",
+      "fogC.battery_fraction",
+      "fogD.queue_ms",
+      "fogD.cpu_load",
+      "fogD.net_rtt_ms",
+      "fogD.battery_fraction",
+      "fogE.queue_ms",
+      "fogE.cpu_load",
+      "fogE.net_rtt_ms",
+      "fogE.battery_fraction",
+      "cloud.queue_ms",
+      "cloud.cpu_load",
+      "cloud.net_rtt_ms",
+      "cloud.battery_fraction",
+      "type_light",
+      "type_medium",
+      "type_heavy",
+      "work_ms",
+      "deadline_ms",
+      "arrival_rate_rps"
+    ],
+    "normalization": {
+      "queue_ms": 1000.0,
+      "net_rtt_ms": 200.0,
+      "work_ms": 300.0,
+      "deadline_ms": 2000.0,
+      "arrival_rate_rps": 200
+    }
+  },
+  "env_file": "configs/env/n3.yaml",
+  "env_digest": "9e95c562a3ac",
+  "env": {
+    "layout": "padded",
+    "slot_ids": [
+      "fogA",
+      "fogB",
+      "fogC",
+      "fogD",
+      "fogE",
+      "cloud"
+    ],
+    "configurations": [
+      "n3",
+      "n4",
+      "n6"
+    ],
+    "scenarios": [
+      "low",
+      "medium",
+      "high",
+      "spikes",
+      "diurnal",
+      "flash_crowd"
+    ],
+    "episode_requests": 2000,
+    "poll_interval_ms": 200.0,
+    "service_model": "analytic",
+    "normalization": {
+      "queue_ms": 1000.0,
+      "net_rtt_ms": 200.0,
+      "work_ms": 300.0,
+      "deadline_ms": 2000.0,
+      "arrival_rate_rps": 200
+    },
+    "reward": {
+      "w1": 1.0,
+      "w2": 0.5,
+      "w3": 0.3,
+      "w4": 2.0,
+      "w5": 5.0,
+      "t_ref_ms": 200.0,
+      "e_ref_j": 1.0,
+      "c_ref": 1.0,
+      "latency_cap_factor": 3.0
+    },
+    "randomization": {
+      "enabled": true,
+      "service_scale": [
+        0.8,
+        1.2
+      ],
+      "rtt_scale": [
+        0.7,
+        1.3
+      ],
+      "rate_scale": [
+        0.8,
+        1.2
+      ],
+      "battery_initial": [
+        0.6,
+        1.0
+      ]
+    },
+    "nodes": {
+      "fogA": {
+        "kind": "fog",
+        "speed": 0.5,
+        "servers": 1,
+        "rtt_ms": 10,
+        "rtt_sigma": 0.15,
+        "service_cv": 0.1,
+        "contention": 0.3,
+        "p_idle_w": 2.7,
+        "p_max_w": 6.4,
+        "cost_per_request": 0.0,
+        "max_queue": 40,
+        "battery": {
+          "capacity_j": 120,
+          "recharge_w": 2.0,
+          "restart_fraction": 0.25,
+          "initial_fraction": 1.0
+        },
+        "cpus": 0.5,
+        "mem_mb": 512,
+        "vm": "vm1",
+        "port": 8001,
+        "id": "fogA"
+      },
+      "fogB": {
+        "kind": "fog",
+        "speed": 1.0,
+        "servers": 1,
+        "rtt_ms": 20,
+        "rtt_sigma": 0.15,
+        "service_cv": 0.1,
+        "contention": 0.3,
+        "p_idle_w": 5.0,
+        "p_max_w": 15.0,
+        "cost_per_request": 0.0,
+        "max_queue": 60,
+        "battery": {
+          "capacity_j": 400,
+          "recharge_w": 4.0,
+          "restart_fraction": 0.25,
+          "initial_fraction": 1.0
+        },
+        "cpus": 1.0,
+        "mem_mb": 1024,
+        "vm": "vm1",
+        "port": 8002,
+        "id": "fogB"
+      },
+      "fogC": {
+        "kind": "fog",
+        "speed": 1.0,
+        "servers": 2,
+        "rtt_ms": 30,
+        "rtt_sigma": 0.15,
+        "service_cv": 0.1,
+        "contention": 0.3,
+        "p_idle_w": 10.0,
+        "p_max_w": 35.0,
+        "cost_per_request": 0.0,
+        "max_queue": 100,
+        "battery": null,
+        "cpus": 2.0,
+        "mem_mb": 2048,
+        "vm": "vm2",
+        "port": 8003,
+        "id": "fogC"
+      },
+      "fogD": {
+        "kind": "fog",
+        "speed": 0.75,
+        "servers": 1,
+        "rtt_ms": 25,
+        "rtt_sigma": 0.15,
+        "service_cv": 0.1,
+        "contention": 0.3,
+        "p_idle_w": 4.0,
+        "p_max_w": 12.0,
+        "cost_per_request": 0.0,
+        "max_queue": 50,
+        "battery": null,
+        "cpus": 0.75,
+        "mem_mb": 768,
+        "vm": "vm1",
+        "port": 8004,
+        "id": "fogD"
+      },
+      "fogE": {
+        "kind": "fog",
+        "speed": 0.75,
+        "servers": 2,
+        "rtt_ms": 40,
+        "rtt_sigma": 0.15,
+        "service_cv": 0.1,
+        "contention": 0.3,
+        "p_idle_w": 8.0,
+        "p_max_w": 25.0,
+        "cost_per_request": 0.0,
+        "max_queue": 80,
+        "battery": null,
+        "cpus": 1.5,
+        "mem_mb": 1536,
+        "vm": "vm2",
+        "port": 8005,
+        "id": "fogE"
+      },
+      "cloud": {
+        "kind": "cloud",
+        "speed": 1.5,
+        "servers": 8,
+        "rtt_ms": 80,
+        "rtt_sigma": 0.2,
+        "service_cv": 0.1,
+        "contention": 0.3,
+        "p_idle_w": 0.0,
+        "p_max_w": 0.0,
+        "cost_per_request": 1.0,
+        "max_queue": 10000,
+        "battery": null,
+        "cpus": 4.0,
+        "mem_mb": 4096,
+        "vm": "vm3",
+        "port": 8006,
+        "id": "cloud"
+      }
+    }
+  },
+  "commit": "35cd445-dirty",
+  "created": "2026-11-28T20:15:03+00:00",
+  "wall_time_s": 39.9,
+  "steps_per_second": 2508.2,
+  "versions": {
+    "torch": "2.14.1+cpu",
+    "stable_baselines3": "2.9.0",
+    "gymnasium": "1.4.0",
+    "numpy": "2.5.4"
+  }
+}
