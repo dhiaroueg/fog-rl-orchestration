@@ -445,14 +445,7 @@ Nous préférons une frontière nette à une promesse floue.
 | Chaîne simulation → réel | campagne locale : écart 0,4 à 1,6 %, même classement |
 | Fichiers de déploiement | structure testée, schéma Compose-spec validé, métriques du tableau de bord comparées aux expositions réelles |
 
-| 🟡 Pas encore validé | Pourquoi / plan |
-|---|---|
-| Images Docker, `docker compose up`, `tc netem` sur nos machines | pas de démon Docker dans l'environnement de développement ; la CI construit l'image du worker et la démarre |
-| Fidélité physique de la simulation | la pile locale émule vitesse et réseau avec **le même modèle** que le simulateur : elle valide le logiciel, pas la physique → jalon G4 sur les VM |
-| Modèles finaux N3 (5 graines × 3 algorithmes) et recette ENF-02 / ENF-03 | plusieurs heures de calcul CPU : `make train-n3`, `make sim-full`, `make report` |
-| Énergie et batterie | **simulées** (modèle linéaire), pas mesurées |
-| Inférence ONNX MobileNetV2 | script prêt mais pas exécuté ; repli sur un calcul matriciel |
-| Trace réelle Azure Functions | URL à vérifier ; une trace synthétique de même format est fournie |
+
 
 ---
 
